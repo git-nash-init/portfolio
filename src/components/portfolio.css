@@ -429,7 +429,7 @@
 
 /* ── NUMBERS ── */
 .pf-numbers-section { min-height: auto; }
-.pf-metrics-grid { border-top: 1px solid var(--line); border-left: 1px solid var(--line); display: grid; grid-template-columns: repeat(4,1fr); }
+.pf-metrics-grid { border-top: 1px solid var(--line); border-left: 1px solid var(--line); display: grid; grid-template-columns: repeat(var(--metric-cols,4),1fr); }
 .pf-metric-card {
   border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
   background: #ffffff06; display: flex; flex-direction: column;

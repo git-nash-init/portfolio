@@ -893,6 +893,19 @@ export function Portfolio() {
     return () => obs.disconnect();
   }, [ready]);
 
+  // Repos and followers always show (with a placeholder while loading). Stars,
+  // forks and private repos appear only once loaded and above zero.
+  const optionalMetric = (id: string, label: string, n: number | null | undefined) =>
+    typeof n === "number" && n > 0 ? [{ id, label, value: String(n) }] : [];
+  const metrics = [
+    { id: "repos", label: "Public GitHub Repos", value: ghStats ? String(ghStats.repos) : "—" },
+    { id: "followers", label: "GitHub Followers", value: ghStats ? String(ghStats.followers) : "—" },
+    ...optionalMetric("stars", "Total Stars Earned", ghStats?.stars),
+    ...(ghStats?.privateRepos != null
+      ? optionalMetric("private", "Private Repos", ghStats.privateRepos)
+      : optionalMetric("forks", "Total Forks", ghStats?.forks)),
+  ];
+
   const chapters = [
     { id: "hero", label: "Hero" },
     { id: "about", label: "About" },
@@ -1015,15 +1028,10 @@ export function Portfolio() {
         <section id="numbers" data-chapter="numbers" className="pf-chapter pf-numbers-section">
           <div className="pf-section-shell">
             <p className="pf-chapter-label" data-reveal="true">02 / Numbers</p>
-            <div className="pf-metrics-grid">
-              <MetricCard key={`repos-${ghStats?.repos ?? "…"}`} value={ghStats ? String(ghStats.repos) : "—"} label="Public GitHub Repos" delay={0} />
-              <MetricCard key={`followers-${ghStats?.followers ?? "…"}`} value={ghStats ? String(ghStats.followers) : "—"} label="GitHub Followers" delay={100} />
-              <MetricCard key={`stars-${ghStats?.stars ?? "…"}`} value={ghStats ? String(ghStats.stars) : "—"} label="Total Stars Earned" delay={200} />
-              {ghStats?.privateRepos != null ? (
-                <MetricCard key={`private-${ghStats.privateRepos}`} value={String(ghStats.privateRepos)} label="Private Repos" delay={300} />
-              ) : (
-                <MetricCard key={`forks-${ghStats?.forks ?? "…"}`} value={ghStats ? String(ghStats.forks) : "—"} label="Total Forks" delay={300} />
-              )}
+            <div className="pf-metrics-grid" style={{ "--metric-cols": metrics.length } as React.CSSProperties}>
+              {metrics.map((m, i) => (
+                <MetricCard key={`${m.id}-${m.value}`} value={m.value} label={m.label} delay={i * 100} />
+              ))}
             </div>
             <p className="pf-numbers-live-tag">LIVE FROM GITHUB.COM/{GH_USER.toUpperCase()}</p>
           </div>
