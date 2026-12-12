@@ -11,24 +11,30 @@ import { GH_USER, LANG_COLORS, fetchReadmePreview, timeAgo, type Repo } from "..
 import { SKILLS, CATEGORIES, type SkillCategory } from "../lib/skills";
 import "./portfolio.css";
 
-const MARQUEE_ITEMS = [
-  "FULL-STACK DEVELOPER","SAAS BUILDER","NEXT.JS & SUPABASE","MULTI-TENANT SAAS","AI/ML UNDERGRAD",
-  "8+ CLIENT APPS SHIPPED","OPEN FOR PROJECTS","CORE ONLINE",
-  "FULL-STACK DEVELOPER","SAAS BUILDER","NEXT.JS & SUPABASE","MULTI-TENANT SAAS","AI/ML UNDERGRAD",
-  "8+ CLIENT APPS SHIPPED","OPEN FOR PROJECTS","CORE ONLINE",
-];
+// Shown until the live GitHub count loads; the real figure is GH_USER's public repo count.
+const SHIPPED_FALLBACK = 35;
+const shippedLabel = (n: number) => `${n}+ WEBSITES SHIPPED`;
+
+const marqueeItems = (shipped: number) => {
+  const set = [
+    "FULL-STACK DEVELOPER","SAAS BUILDER","ANDROID & iOS APPS","NEXT.JS & SUPABASE","AI/ML UNDERGRAD",
+    shippedLabel(shipped),"OPEN FOR PROJECTS",
+  ];
+  return [...set, ...set];
+};
 
 const MINI_MARQUEE = [
-  "FULL-STACK DEVELOPER","SAAS BUILDER","NEXT.JS","SUPABASE","AI/ML","CORE ONLINE",
-  "FULL-STACK DEVELOPER","SAAS BUILDER","NEXT.JS","SUPABASE","AI/ML","CORE ONLINE",
+  "FULL-STACK DEVELOPER","SAAS BUILDER","ANDROID & iOS APPS","NEXT.JS","SUPABASE","AI/ML",
+  "FULL-STACK DEVELOPER","SAAS BUILDER","ANDROID & iOS APPS","NEXT.JS","SUPABASE","AI/ML",
 ];
 
 const TONE_CYCLE = ["cyan", "red", "gold", "violet", "steel"] as const;
 
-const TERMINAL_LINES = [
+const terminalLines = (shipped: number) => [
   "avinash.dev/init --mode production",
   "saas.pipeline.gym-crm: building",
-  "client.apps.shipped: 8+ ✓",
+  `websites.shipped: ${shipped}+ ✓`,
+  "mobile.apps.android.ios: shipping ✓",
   "stack.next.supabase.razorpay: ready",
   "btech.aiml.saitm: 2024 → 2028",
 ];
@@ -54,8 +60,8 @@ const JOURNEY: JourneyEntry[] = [
     url: "https://avinashthakur.com",
     period: "2025 — Present",
     status: "current",
-    detail: "Shipped 8+ web apps for paying clients — EdTech, fintech, gyms, and B2B ordering. Now converting the best of them into multi-tenant SaaS products (Gym CRM, Super Stockist) on Next.js, Supabase, and Razorpay.",
-    tags: ["Freelance", "SaaS", "Next.js", "Supabase"],
+    detail: "Shipped websites, web apps, and Android & iOS mobile apps for paying clients — EdTech, fintech, gyms, and B2B ordering. Now converting the best of them into multi-tenant SaaS products (Gym CRM, Super Stockist) on Next.js, Supabase, and Razorpay.",
+    tags: ["Freelance", "SaaS", "Mobile Apps", "Next.js", "Supabase"],
   },
   {
     kind: "education",
@@ -430,7 +436,7 @@ function LanguageStats() {
   );
 }
 
-function JourneyTimeline() {
+function JourneyTimeline({ shipped }: { shipped: number }) {
   return (
     <div className="pf-journey">
       <div className="pf-journey-spine" aria-hidden="true" />
@@ -466,7 +472,9 @@ function JourneyTimeline() {
               </div>
               <ExternalLink size={14} className="pf-journey-link-icon" />
             </div>
-            <p className="pf-journey-detail">{j.detail}</p>
+            <p className="pf-journey-detail">
+              {j.kind === "work" && j.status === "current" ? j.detail.replace("Shipped websites", `Shipped ${shipped}+ websites`) : j.detail}
+            </p>
             <div className="pf-journey-tags">
               {j.tags.map((t) => <span key={t}>{t}</span>)}
             </div>
@@ -477,9 +485,9 @@ function JourneyTimeline() {
   );
 }
 
-function Terminal() {
+function Terminal({ lines }: { lines: string[] }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [revealed, setRevealed] = useState<boolean[]>(Array(TERMINAL_LINES.length).fill(false));
+  const [revealed, setRevealed] = useState<boolean[]>(Array(lines.length).fill(false));
 
   useEffect(() => {
     const el = ref.current;
@@ -487,7 +495,7 @@ function Terminal() {
     const obs = new IntersectionObserver(
       (entries) => {
         if (entries[0].isIntersecting) {
-          TERMINAL_LINES.forEach((_, i) => {
+          lines.forEach((_, i) => {
             setTimeout(() => {
               setRevealed((prev) => { const n = [...prev]; n[i] = true; return n; });
             }, 120 + i * 160);
@@ -499,7 +507,7 @@ function Terminal() {
     );
     obs.observe(el);
     return () => obs.disconnect();
-  }, []);
+  }, [lines.length]);
 
   return (
     <div ref={ref} className="pf-terminal-panel" data-reveal="true">
@@ -508,7 +516,7 @@ function Terminal() {
         <span>AVINASH_CONSOLE</span>
       </div>
       <div className="pf-terminal-lines">
-        {TERMINAL_LINES.map((line, i) => (
+        {lines.map((line, i) => (
           <span key={i} className={`pf-terminal-line${revealed[i] ? " is-visible" : ""}`}>
             {line}
           </span>
@@ -638,259 +646,10 @@ export function Cursor() {
   );
 }
 
-type DiscordActivity = {
-  id?: string; name: string; type: number; state?: string; details?: string; application_id?: string;
-  timestamps?: { start?: number; end?: number };
-  assets?: { large_image?: string; large_text?: string; small_image?: string; small_text?: string };
-};
-type LanyardData = {
-  discord_user: { id: string; username: string; global_name: string | null; avatar: string | null; discriminator: string };
-  discord_status: "online" | "idle" | "dnd" | "offline";
-  activities: DiscordActivity[];
-  listening_to_spotify: boolean;
-  spotify: { track_id: string; timestamps: { start: number; end: number }; album: string; album_art_url: string; artist: string; song: string } | null;
-};
-
-// TODO(avinash): set your numeric Discord user ID and join discord.gg/lanyard so presence resolves.
-const DISCORD_USER_ID = "";
-const LEETCODE_USERNAME = "avinasht_ai";
-const STATUS_COLORS: Record<string, string> = {
-  online: "#23a55a", idle: "#f0b232", dnd: "#f23f43", offline: "#80848e",
-};
-const STATUS_LABELS: Record<string, string> = {
-  online: "ONLINE", idle: "IDLE", dnd: "DO NOT DISTURB", offline: "OFFLINE",
-};
-
-function resolveDiscordAsset(asset: string, applicationId?: string) {
-  if (!asset) return "";
-  if (asset.startsWith("mp:")) return asset.replace("mp:", "https://media.discordapp.net/");
-  if (asset.startsWith("spotify:")) return `https://i.scdn.co/image/${asset.split(":")[1]}`;
-  return `https://cdn.discordapp.com/app-assets/${applicationId || ""}/${asset}.png`;
-}
-
-function activityLabel(type: number) {
-  switch (type) {
-    case 0: return "Playing"; case 1: return "Streaming"; case 2: return "Listening to";
-    case 3: return "Watching"; case 4: return "Custom Status"; case 5: return "Competing in";
-    default: return "Playing";
-  }
-}
-
-function formatElapsed(ms: number) {
-  const total = Math.max(0, Math.floor(ms / 1000));
-  const h = Math.floor(total / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const s = total % 60;
-  const mm = String(m).padStart(2, "0");
-  const ss = String(s).padStart(2, "0");
-  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
-}
-
-function DiscordCard() {
-  const [data, setData] = useState<LanyardData | null>(null);
-  const [error, setError] = useState(false);
-  const [tick, setTick] = useState(0);
-
-  useEffect(() => {
-    if (!DISCORD_USER_ID) { setError(true); return; }
-    let cancelled = false;
-    async function load() {
-      try {
-        const res = await fetch(`https://api.lanyard.rest/v1/users/${DISCORD_USER_ID}`);
-        const json = await res.json();
-        if (!cancelled) {
-          if (json?.success && json.data) { setData(json.data); setError(false); }
-          else setError(true);
-        }
-      } catch { if (!cancelled) setError(true); }
-    }
-    load();
-    const poll = setInterval(load, 15000);
-    const heartbeat = setInterval(() => setTick((t) => t + 1), 1000);
-    return () => { cancelled = true; clearInterval(poll); clearInterval(heartbeat); };
-  }, []);
-
-  void tick;
-
-  if (error || !data) {
-    return (
-      <div className="pf-live-card pf-discord-card pf-live-card-empty">
-        <div className="pf-live-header">
-          <span className="pf-live-eyebrow">Discord Presence</span>
-          <span className="pf-live-dot" style={{ background: STATUS_COLORS.offline }} />
-        </div>
-        <p className="pf-live-empty">PRESENCE OFFLINE — LANYARD UNREACHABLE</p>
-      </div>
-    );
-  }
-
-  const status = data.discord_status || "offline";
-  const user = data.discord_user;
-  const avatar = user.avatar
-    ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.${user.avatar.startsWith("a_") ? "gif" : "png"}?size=256`
-    : `https://cdn.discordapp.com/embed/avatars/${(parseInt(user.discriminator || "0") || 0) % 5}.png`;
-
-  const activities = (data.activities || []).filter((a) => a.type !== 4);
-  const customStatus = (data.activities || []).find((a) => a.type === 4);
-
-  return (
-    <div className="pf-live-card pf-discord-card" data-cursor-link>
-      <div className="pf-live-header">
-        <span className="pf-live-eyebrow">Discord Presence</span>
-        <span className="pf-live-status">
-          <span className="pf-live-dot" style={{ background: STATUS_COLORS[status] }} />
-          <span>{STATUS_LABELS[status]}</span>
-        </span>
-      </div>
-      <div className="pf-discord-identity">
-        <div className="pf-discord-avatar-wrap">
-          <img src={avatar} alt={user.username} className="pf-discord-avatar" draggable={false} />
-          <span className="pf-discord-status-pill" style={{ background: STATUS_COLORS[status] }} />
-        </div>
-        <div className="pf-discord-meta">
-          <span className="pf-discord-name">{user.global_name || user.username}</span>
-          <span className="pf-discord-handle">@{user.username}</span>
-          {customStatus?.state && <span className="pf-discord-bio">{customStatus.state}</span>}
-        </div>
-      </div>
-      <div className="pf-discord-divider" />
-      <div className="pf-discord-activities">
-        {activities.length === 0 ? (
-          <p className="pf-live-empty">NO ACTIVE SESSIONS</p>
-        ) : activities.slice(0, 2).map((a, idx) => {
-          const isSpotify = a.type === 2 && a.name === "Spotify";
-          const large = a.assets?.large_image
-            ? (isSpotify && a.assets.large_image.startsWith("spotify:")
-                ? `https://i.scdn.co/image/${a.assets.large_image.split(":")[1]}`
-                : resolveDiscordAsset(a.assets.large_image, a.application_id))
-            : null;
-          const small = a.assets?.small_image ? resolveDiscordAsset(a.assets.small_image, a.application_id) : null;
-          const elapsed = a.timestamps?.start ? Date.now() - a.timestamps.start : null;
-          const total = a.timestamps?.start && a.timestamps?.end ? a.timestamps.end - a.timestamps.start : null;
-          const pct = elapsed != null && total ? Math.min(100, (elapsed / total) * 100) : null;
-          return (
-            <div key={a.id || idx} className="pf-activity-row">
-              {large && (
-                <div className="pf-activity-art">
-                  <img src={large} alt={a.name} draggable={false} />
-                  {small && <img src={small} alt="" className="pf-activity-art-small" draggable={false} />}
-                </div>
-              )}
-              <div className="pf-activity-body">
-                <span className="pf-activity-label">{a.type === 2 ? `Listening to ${a.name}` : activityLabel(a.type)}</span>
-                <span className="pf-activity-title">{a.type === 2 ? (a.details || a.name) : a.name}</span>
-                {a.type === 2 && a.state && <span className="pf-activity-sub">by {a.state}</span>}
-                {a.type !== 2 && a.details && <span className="pf-activity-sub">{a.details}</span>}
-                {a.type !== 2 && a.state && <span className="pf-activity-sub">{a.state}</span>}
-                {pct != null ? (
-                  <div className="pf-activity-progress">
-                    <div className="pf-activity-progress-fill" style={{ width: `${pct}%` }} />
-                  </div>
-                ) : elapsed != null ? (
-                  <span className="pf-activity-elapsed">{formatElapsed(elapsed)} elapsed</span>
-                ) : null}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-type LeetCodeData = {
-  totalSolved: number; easySolved: number; mediumSolved: number; hardSolved: number;
-  totalQuestions: number; totalEasy: number; totalMedium: number; totalHard: number;
-  ranking: number;
-};
-
-function LeetCodeCard() {
-  const [data, setData] = useState<LeetCodeData | null>(null);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch(`/api/leetcode?username=${encodeURIComponent(LEETCODE_USERNAME)}`)
-      .then((r) => r.json())
-      .then((j) => { if (!cancelled) { if (j && typeof j.totalSolved === "number") setData(j); else setError(true); } })
-      .catch(() => { if (!cancelled) setError(true); });
-    return () => { cancelled = true; };
-  }, []);
-
-  if (error) {
-    return (
-      <div className="pf-live-card pf-leetcode-card pf-live-card-empty">
-        <div className="pf-live-header">
-          <span className="pf-live-eyebrow">LeetCode</span>
-          <span className="pf-live-dot" style={{ background: STATUS_COLORS.offline }} />
-        </div>
-        <p className="pf-live-empty">STATS UNREACHABLE</p>
-      </div>
-    );
-  }
-
-  const loading = !data;
-  const totalPct = data ? Math.min(100, (data.totalSolved / Math.max(data.totalQuestions, 1)) * 100) : 0;
-  const buckets = [
-    { key: "Easy", solved: data?.easySolved ?? 0, total: data?.totalEasy ?? 0, color: "var(--cyan)" },
-    { key: "Medium", solved: data?.mediumSolved ?? 0, total: data?.totalMedium ?? 0, color: "var(--gold)" },
-    { key: "Hard", solved: data?.hardSolved ?? 0, total: data?.totalHard ?? 0, color: "var(--red)" },
-  ];
-
-  return (
-    <a
-      href={`https://leetcode.com/u/${LEETCODE_USERNAME}`}
-      target="_blank"
-      rel="noreferrer"
-      className="pf-live-card pf-leetcode-card"
-      data-cursor-link
-    >
-      <div className="pf-live-header">
-        <span className="pf-live-eyebrow">LeetCode</span>
-        <span className="pf-live-status">
-          <span className="pf-live-dot" style={{ background: "var(--gold)" }} />
-          <span>@{LEETCODE_USERNAME}</span>
-        </span>
-      </div>
-      <div className="pf-leetcode-headline">
-        <span className="pf-leetcode-total">{loading ? "—" : data!.totalSolved}</span>
-        <span className="pf-leetcode-total-label">Problems Solved</span>
-        <span className="pf-leetcode-rank">
-          Global Rank <strong>#{loading ? "—" : data!.ranking.toLocaleString()}</strong>
-        </span>
-      </div>
-      <div className="pf-leetcode-progress-wrap">
-        <div className="pf-leetcode-progress-track">
-          <div className="pf-leetcode-progress-fill" style={{ width: `${totalPct}%` }} />
-        </div>
-        <span className="pf-leetcode-progress-meta">
-          {loading ? "—" : `${data!.totalSolved} / ${data!.totalQuestions}`}
-        </span>
-      </div>
-      <div className="pf-leetcode-buckets">
-        {buckets.map((b) => {
-          const pct = b.total ? Math.min(100, (b.solved / b.total) * 100) : 0;
-          return (
-            <div key={b.key} className="pf-leetcode-bucket">
-              <div className="pf-leetcode-bucket-head">
-                <span className="pf-leetcode-bucket-label">{b.key}</span>
-                <span className="pf-leetcode-bucket-count">{loading ? "—" : `${b.solved}/${b.total}`}</span>
-              </div>
-              <div className="pf-leetcode-bucket-track">
-                <div className="pf-leetcode-bucket-fill" style={{ width: `${pct}%`, background: b.color }} />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </a>
-  );
-}
-
 // TODO(avinash): paste your Web3Forms access key from https://web3forms.com (free, ties to your email).
 const WEB3FORMS_ACCESS_KEY = "YOUR_WEB3FORMS_ACCESS_KEY";
 
-const PROJECT_TYPES = ["SaaS Product", "Website / Landing Page", "Web App", "E-Commerce", "Other"];
+const PROJECT_TYPES = ["SaaS Product", "Website / Landing Page", "Web App", "Mobile App (Android / iOS)", "E-Commerce", "Other"];
 const BUDGETS = ["₹50k — ₹1L", "₹1L — ₹3L", "₹3L+", "Not sure yet"];
 const TIMELINES = ["2 weeks", "1 month", "2—3 months", "Flexible"];
 
@@ -975,11 +734,6 @@ function ContactForm() {
 }
 
 export function Portfolio() {
-  usePageMeta({
-    title: "Avinash Thakur — Full-Stack Developer & SaaS Builder",
-    description: "Avinash Thakur — full-stack developer and SaaS builder from Gurugram, India. 8+ client apps shipped, now building multi-tenant SaaS products on Next.js, Supabase, and Razorpay. B.Tech AI/ML @ SAITM.",
-    path: "/",
-  });
   const [ready, setReady] = useState(false);
   const [activeChapter, setActiveChapter] = useState("hero");
   const navLinksRef = useRef<HTMLDivElement>(null);
@@ -988,6 +742,12 @@ export function Portfolio() {
   const heroSubRef = useRef<HTMLParagraphElement>(null);
   const onPreloaderDone = useCallback(() => setReady(true), []);
   const [ghStats, setGhStats] = useState<{ repos: number; followers: number; stars: number; forks: number; privateRepos: number | null } | null>(null);
+  const shipped = ghStats?.repos ?? SHIPPED_FALLBACK;
+  usePageMeta({
+    title: "Avinash Thakur — Full-Stack Developer & SaaS Builder",
+    description: `Avinash Thakur — full-stack developer, SaaS builder, and Android & iOS app developer from Gurugram, India. ${shipped}+ websites shipped, now building multi-tenant SaaS products on Next.js, Supabase, and Razorpay. B.Tech AI/ML @ SAITM.`,
+    path: "/",
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -1137,7 +897,6 @@ export function Portfolio() {
     { id: "hero", label: "Hero" },
     { id: "about", label: "About" },
     { id: "numbers", label: "Numbers" },
-    { id: "live", label: "Live" },
     { id: "projects", label: "Projects" },
     { id: "work", label: "Shipped" },
     { id: "journey", label: "Journey" },
@@ -1209,7 +968,7 @@ export function Portfolio() {
                 className="pf-hero-subtitle"
                 style={{ opacity: 0, transform: "translateY(30px)" }}
               >
-                Full-Stack Dev <span aria-hidden="true">.</span> SaaS Builder <span aria-hidden="true">.</span> AI/ML Undergrad <span aria-hidden="true">.</span> Freelancer
+                Full-Stack Dev <span aria-hidden="true">.</span> Android &amp; iOS Apps <span aria-hidden="true">.</span> SaaS Builder <span aria-hidden="true">.</span> AI/ML Undergrad <span aria-hidden="true">.</span> Freelancer
               </p>
             </div>
             <div className="pf-hero-visual" data-reveal="true">
@@ -1225,18 +984,16 @@ export function Portfolio() {
                 />
                 <div className="pf-portrait-tint" aria-hidden="true" />
                 <div className="pf-portrait-bg" />
-                <div className="pf-portrait-orbit pf-orbit-one" />
-                <div className="pf-portrait-orbit pf-orbit-two" />
                 <div className="pf-portrait-readout">
-                  <span>CORE ONLINE</span>
-                  <span>8+ APPS SHIPPED</span>
+                  <span>{shippedLabel(shipped)}</span>
+                  <span>WEB · ANDROID · iOS</span>
                 </div>
               </div>
             </div>
           </div>
           <div className="pf-marquee" aria-hidden="true">
             <div className="pf-marquee-track">
-              {MARQUEE_ITEMS.map((s, i) => <span key={i}>{s}</span>)}
+              {marqueeItems(shipped).map((s, i) => <span key={i}>{s}</span>)}
             </div>
           </div>
         </section>
@@ -1247,11 +1004,11 @@ export function Portfolio() {
             <div className="pf-about-grid">
               <h2 data-reveal="true">I SHIP PRODUCTS THAT PAY FOR THEMSELVES.</h2>
               <div className="pf-about-copy" data-reveal="true">
-                <p>I'm Avinash Thakur — a full-stack developer and SaaS builder based in Gurugram, India. I ship web apps for paying clients and turn the best of them into multi-tenant SaaS products.</p>
+                <p>I'm Avinash Thakur — a full-stack developer and SaaS builder based in Gurugram, India. I ship websites, web apps, and mobile apps for both Android and iOS for paying clients, and turn the best of them into multi-tenant SaaS products.</p>
                 <p>My work spans EdTech and fintech platforms, gym and community products, and B2B ordering systems — built on Next.js, React, Supabase, Firebase, and Razorpay. Currently pursuing a B.Tech in AI/ML at SAITM (2028) while freelancing full-time.</p>
               </div>
             </div>
-            <Terminal />
+            <Terminal lines={terminalLines(shipped)} />
           </div>
         </section>
 
@@ -1272,21 +1029,10 @@ export function Portfolio() {
           </div>
         </section>
 
-        <section id="live" data-chapter="live" className="pf-chapter pf-live-section">
-          <div className="pf-section-shell">
-            <p className="pf-chapter-label" data-reveal="true">03 / Live Signal</p>
-            <h2 className="pf-live-heading" data-reveal="true">REALTIME — PRESENCE &amp; PRACTICE.</h2>
-            <div className="pf-live-grid">
-              <div data-reveal="true"><DiscordCard /></div>
-              <div data-reveal="true"><LeetCodeCard /></div>
-            </div>
-          </div>
-        </section>
-
         <section id="projects" data-chapter="projects" className="pf-chapter">
           <div className="pf-section-shell">
             <div className="pf-section-heading">
-              <p className="pf-chapter-label" data-reveal="true">04 / Projects</p>
+              <p className="pf-chapter-label" data-reveal="true">03 / Projects</p>
               <h2 data-reveal="true">Systems that feel sharp before they speak.</h2>
             </div>
             <ProjectShowcase />
@@ -1301,7 +1047,7 @@ export function Portfolio() {
 
         <section id="work" data-chapter="work" className="pf-chapter pf-about-section">
           <div className="pf-section-shell">
-            <p className="pf-chapter-label" data-reveal="true">05 / Shipped Work</p>
+            <p className="pf-chapter-label" data-reveal="true">04 / Shipped Work</p>
             <h2 data-reveal="true">PRODUCTS IN THE WILD.</h2>
             <div className="pf-oss-grid">
               {SHIPPED.map((w, i) => (
@@ -1332,16 +1078,16 @@ export function Portfolio() {
         <section id="journey" data-chapter="journey" className="pf-chapter pf-journey-section">
           <div className="pf-section-shell">
             <div className="pf-section-heading">
-              <p className="pf-chapter-label" data-reveal="true">06 / Journey</p>
+              <p className="pf-chapter-label" data-reveal="true">05 / Journey</p>
               <h2 data-reveal="true">EDUCATION &amp; WORK — TRAJECTORY ON RECORD.</h2>
             </div>
-            <JourneyTimeline />
+            <JourneyTimeline shipped={shipped} />
           </div>
         </section>
 
         <section id="skills" data-chapter="skills" className="pf-chapter pf-skills-section">
           <div className="pf-section-shell">
-            <p className="pf-chapter-label" data-reveal="true">07 / Skills</p>
+            <p className="pf-chapter-label" data-reveal="true">06 / Skills</p>
             <div className="pf-skill-layout">
               <h2 data-reveal="true">Tools sharpened for shipping SaaS, end to end.</h2>
               <LanguageStats />
@@ -1352,7 +1098,7 @@ export function Portfolio() {
 
         <section id="contact" data-chapter="contact" className="pf-contact-section">
           <div className="pf-contact-panel" data-reveal="true">
-            <p className="pf-chapter-label">08 / Contact</p>
+            <p className="pf-chapter-label">07 / Contact</p>
             <h2>LET'S BUILD SOMETHING TOGETHER</h2>
             <div className="pf-contact-actions">
               <a href="https://cal.com/avinashthakur" target="_blank" rel="noreferrer" className="pf-contact-book" data-cursor-link>

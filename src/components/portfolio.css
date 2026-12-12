@@ -399,16 +399,6 @@
     linear-gradient(145deg, #39e8ff1f, transparent 45%, #ff3c3c24);
 }
 .pf-portrait-bg { border: 1px solid #39e8ff2e; position: absolute; inset: 10%; transform: skewY(-5deg); }
-.pf-portrait-orbit {
-  border: 1px solid #f4efe824; border-radius: 50%; position: absolute; inset: 18%;
-  animation: pf-orbit-spin 8s linear infinite;
-}
-.pf-orbit-one::before, .pf-orbit-two::before {
-  content: ""; background: var(--cyan); width: 10px; height: 10px;
-  box-shadow: 0 0 24px var(--cyan); border-radius: 999px;
-  position: absolute; top: 8%; left: 48%;
-}
-.pf-orbit-two { border-style: dashed; inset: 27%; animation-duration: 14s; animation-direction: reverse; }
 .pf-portrait-readout { z-index: 2; text-shadow: 0 1px 8px #000; font-family: var(--font-mono); letter-spacing: 0.12em; text-align: right; text-transform: uppercase; display: grid; gap: 0.35rem; font-size: 0.68rem; position: absolute; bottom: 1rem; right: 1rem; }
 
 /* ── MARQUEE ── */
@@ -884,196 +874,10 @@
 }
 @keyframes pf-cursor-blade-sweep { 0%, 100% { opacity: 0.25; translate: -4px; } 50% { opacity: 1; translate: 4px; } }
 @keyframes pf-marquee { 0% { transform: translate(0); } 100% { transform: translate(-50%); } }
-@keyframes pf-orbit-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @keyframes pf-count-in {
   from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: translateY(0); }
 }
-
-/* ── LIVE SIGNAL ── */
-.pf-live-section { padding-top: clamp(4rem,7vw,7rem); padding-bottom: clamp(4rem,7vw,7rem); }
-.pf-live-heading {
-  font-family: var(--font-display); font-size: clamp(2.1rem,5.5vw,4.4rem);
-  line-height: 0.9; letter-spacing: 0.005em; margin: 0 0 clamp(2rem,4vw,3.2rem);
-  text-shadow: 0 0 22px #39e8ff14;
-}
-.pf-live-grid {
-  display: grid; grid-template-columns: 1.05fr 0.95fr;
-  gap: clamp(1.2rem,2.4vw,2rem); align-items: stretch;
-}
-.pf-live-card {
-  position: relative; isolation: isolate; display: flex; flex-direction: column;
-  gap: 1.1rem; padding: clamp(1.2rem,2.4vw,1.7rem);
-  background:
-    linear-gradient(180deg, #ffffff05, #ffffff02 60%, transparent),
-    linear-gradient(135deg, #07080cc7, #110a0ec7);
-  border: 1px solid var(--line);
-  text-decoration: none; color: var(--text);
-  transition: border-color 0.35s, transform 0.45s cubic-bezier(0.16,1,0.3,1), background 0.35s;
-  overflow: hidden;
-}
-.pf-live-card::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
-  background-image:
-    linear-gradient(#ffffff08 1px, transparent 1px),
-    linear-gradient(90deg, #ffffff08 1px, transparent 1px);
-  background-size: 28px 28px;
-  -webkit-mask-image: linear-gradient(180deg, #000, transparent 75%);
-  mask-image: linear-gradient(180deg, #000, transparent 75%);
-  opacity: 0.55;
-}
-.pf-live-card::after {
-  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; z-index: 1;
-  background: linear-gradient(90deg, transparent, #39e8ff6b, transparent);
-  opacity: 0.6;
-}
-.pf-live-card > * { position: relative; z-index: 2; }
-.pf-live-card:hover { border-color: #39e8ff4a; transform: translateY(-3px); }
-.pf-discord-card:hover { border-color: #5865f266; }
-.pf-leetcode-card:hover { border-color: #d8a64a66; }
-.pf-live-card-empty { opacity: 0.78; }
-
-.pf-live-header {
-  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-  border-bottom: 1px solid #ffffff14; padding-bottom: 0.85rem;
-}
-.pf-live-eyebrow {
-  color: var(--gold); font-family: var(--font-mono); letter-spacing: 0.16em;
-  text-transform: uppercase; font-size: 0.74rem;
-}
-.pf-live-status {
-  color: #f4efe8b3; font-family: var(--font-mono); letter-spacing: 0.14em;
-  text-transform: uppercase; font-size: 0.66rem;
-  display: inline-flex; align-items: center; gap: 0.55rem;
-}
-.pf-live-dot {
-  width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0;
-  box-shadow: 0 0 12px currentColor;
-}
-.pf-live-empty {
-  color: #f4efe87a; font-family: var(--font-mono); letter-spacing: 0.14em;
-  text-transform: uppercase; font-size: 0.74rem; margin: 0;
-}
-
-/* Discord */
-.pf-discord-identity { display: flex; align-items: center; gap: 1rem; }
-.pf-discord-avatar-wrap { position: relative; width: 72px; height: 72px; flex-shrink: 0; }
-.pf-discord-avatar {
-  width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
-  border: 1px solid #39e8ff3d; box-shadow: 0 0 24px #39e8ff21;
-}
-.pf-discord-status-pill {
-  position: absolute; right: 2px; bottom: 2px; width: 18px; height: 18px;
-  border-radius: 50%; border: 3px solid #0b0c10;
-}
-.pf-discord-meta { display: flex; flex-direction: column; gap: 0.18rem; min-width: 0; }
-.pf-discord-name {
-  font-family: var(--font-display); font-size: clamp(1.4rem,2.4vw,1.8rem);
-  line-height: 1; letter-spacing: 0.01em;
-}
-.pf-discord-handle {
-  color: #f4efe8a3; font-family: var(--font-mono); letter-spacing: 0.1em;
-  text-transform: lowercase; font-size: 0.78rem;
-}
-.pf-discord-bio {
-  color: #f4efe8c4; font-size: 0.86rem; margin-top: 0.25rem;
-  font-family: var(--font-mono); letter-spacing: 0.04em;
-}
-.pf-discord-divider {
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #ffffff21, transparent);
-}
-.pf-discord-activities { display: flex; flex-direction: column; gap: 0.85rem; }
-
-.pf-activity-row {
-  display: flex; gap: 0.9rem; align-items: flex-start;
-  background: #ffffff05; border: 1px solid #ffffff10;
-  padding: 0.75rem 0.85rem;
-}
-.pf-activity-art { position: relative; width: 56px; height: 56px; flex-shrink: 0; }
-.pf-activity-art img {
-  width: 100%; height: 100%; object-fit: cover; display: block;
-  border: 1px solid #ffffff14;
-}
-.pf-activity-art-small {
-  position: absolute !important; right: -6px; bottom: -6px;
-  width: 22px !important; height: 22px !important; border-radius: 50%;
-  border: 2px solid #0b0c10 !important;
-}
-.pf-activity-body { display: flex; flex-direction: column; gap: 0.18rem; min-width: 0; flex: 1; }
-.pf-activity-label {
-  color: var(--cyan); font-family: var(--font-mono); letter-spacing: 0.14em;
-  text-transform: uppercase; font-size: 0.62rem;
-}
-.pf-activity-title {
-  color: var(--text); font-size: 0.95rem; font-weight: 600;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.pf-activity-sub {
-  color: #f4efe88a; font-size: 0.78rem;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.pf-activity-progress {
-  margin-top: 0.4rem; height: 3px; background: #ffffff14; overflow: hidden;
-}
-.pf-activity-progress-fill {
-  height: 100%; background: linear-gradient(90deg, var(--cyan), var(--gold));
-  transition: width 1s linear;
-}
-.pf-activity-elapsed {
-  margin-top: 0.3rem; color: #23a55a; font-family: var(--font-mono);
-  letter-spacing: 0.1em; font-size: 0.7rem;
-}
-
-/* LeetCode */
-.pf-leetcode-card { cursor: none; }
-.pf-leetcode-headline {
-  display: grid; grid-template-columns: auto 1fr; align-items: end;
-  column-gap: 1rem; row-gap: 0.2rem;
-}
-.pf-leetcode-total {
-  font-family: var(--font-display); font-size: clamp(3.6rem,8vw,6.4rem);
-  line-height: 0.82; color: var(--text);
-  text-shadow: 0 0 28px #d8a64a26;
-  grid-row: 1 / span 2;
-}
-.pf-leetcode-total-label {
-  color: #f4efe8a3; font-family: var(--font-mono); letter-spacing: 0.14em;
-  text-transform: uppercase; font-size: 0.72rem;
-}
-.pf-leetcode-rank {
-  color: #f4efe8c4; font-family: var(--font-mono); letter-spacing: 0.1em;
-  text-transform: uppercase; font-size: 0.78rem;
-}
-.pf-leetcode-rank strong { color: var(--cyan); font-weight: 600; }
-.pf-leetcode-progress-wrap {
-  display: flex; align-items: center; gap: 0.85rem;
-}
-.pf-leetcode-progress-track {
-  flex: 1; height: 4px; background: #ffffff14; overflow: hidden;
-}
-.pf-leetcode-progress-fill {
-  height: 100%; background: linear-gradient(90deg, var(--red), var(--gold), var(--cyan));
-  box-shadow: 0 0 22px #39e8ff52;
-  transition: width 0.8s cubic-bezier(0.16,1,0.3,1);
-}
-.pf-leetcode-progress-meta {
-  color: #f4efe8a3; font-family: var(--font-mono); letter-spacing: 0.08em;
-  font-size: 0.72rem;
-}
-.pf-leetcode-buckets { display: flex; flex-direction: column; gap: 0.7rem; margin-top: 0.4rem; }
-.pf-leetcode-bucket { display: flex; flex-direction: column; gap: 0.35rem; }
-.pf-leetcode-bucket-head { display: flex; justify-content: space-between; }
-.pf-leetcode-bucket-label {
-  color: #f4efe8c4; font-family: var(--font-mono); letter-spacing: 0.16em;
-  text-transform: uppercase; font-size: 0.7rem;
-}
-.pf-leetcode-bucket-count {
-  color: #f4efe88a; font-family: var(--font-mono); letter-spacing: 0.06em;
-  font-size: 0.72rem;
-}
-.pf-leetcode-bucket-track { height: 3px; background: #ffffff10; overflow: hidden; }
-.pf-leetcode-bucket-fill { height: 100%; transition: width 0.8s cubic-bezier(0.16,1,0.3,1); }
 
 /* ── PROJECTS CTA ── */
 .pf-projects-cta {
@@ -1360,7 +1164,6 @@
   .pf-journey-card-head { grid-template-columns: 44px 1fr 16px; }
   .pf-journey-logo { width: 44px; height: 44px; }
   .pf-oss-grid { grid-template-columns: 1fr; }
-  .pf-live-grid { grid-template-columns: 1fr; }
   .pf-projects-body { grid-template-columns: 1fr; }
   .pf-repo-preview-rail { position: relative; top: 0; order: -1; }
   .pf-repo-preview-frame { aspect-ratio: 16 / 9; }
@@ -1384,8 +1187,6 @@
   .pf-project-tags, .pf-project-icon { grid-column: auto; }
   .pf-contact-actions a { width: 100%; }
   .pf-portrait-frame { min-height: 390px; }
-  .pf-discord-identity { gap: 0.75rem; }
-  .pf-discord-avatar-wrap { width: 60px; height: 60px; }
 }
 
 /* ── CONTACT FORM + BOOKING (Avinash v2) ── */
