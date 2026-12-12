@@ -1213,15 +1213,18 @@ export function Portfolio() {
               </p>
             </div>
             <div className="pf-hero-visual" data-reveal="true">
-              <div className="pf-portrait-frame" aria-label="Abstract cyber visual">
+              <div className="pf-portrait-frame">
+                <img
+                  className="pf-portrait-photo"
+                  src="/avinash-hero.webp"
+                  alt="Avinash Thakur in a cream suit"
+                  width={900}
+                  height={1600}
+                  loading="eager"
+                  decoding="async"
+                />
+                <div className="pf-portrait-tint" aria-hidden="true" />
                 <div className="pf-portrait-bg" />
-                <div className="pf-portrait-figure">
-                  <div className="pf-helmet">
-                    <span className="pf-visor" />
-                    <span className="pf-crest" />
-                  </div>
-                  <div className="pf-torso" />
-                </div>
                 <div className="pf-portrait-orbit pf-orbit-one" />
                 <div className="pf-portrait-orbit pf-orbit-two" />
                 <div className="pf-portrait-readout">
