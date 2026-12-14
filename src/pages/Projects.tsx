@@ -4,6 +4,7 @@ import { Github, Star, GitFork, ExternalLink, ArrowLeft, Search, Globe, History 
 import "../components/portfolio.css";
 import { Cursor } from "../components/Portfolio";
 import { usePageMeta } from "../lib/seo";
+import { watchReveals } from "../lib/reveal";
 import { GH_USER, LANG_COLORS, fetchReadmePreview, timeAgo, type Repo } from "../lib/github";
 
 function RepoCard({ repo, onHover }: { repo: Repo; onHover: (img: string | null, repo: Repo) => void }) {
@@ -154,15 +155,8 @@ export default function ProjectsPage() {
     return () => { cancelled = true; };
   }, []);
 
-  useEffect(() => {
-    const els = Array.from(document.querySelectorAll("[data-reveal]"));
-    const obs = new IntersectionObserver(
-      (entries) => entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("is-visible"); }),
-      { threshold: 0.1 }
-    );
-    els.forEach((el) => obs.observe(el));
-    return () => obs.disconnect();
-  }, [repos]);
+  // Watches cards that appear later too (after loading, searching or sorting).
+  useEffect(() => watchReveals(), []);
 
   const filtered = useMemo(() => {
     if (!repos) return [];

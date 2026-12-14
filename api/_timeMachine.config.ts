@@ -5,8 +5,10 @@
 export const HIDDEN_REPOS: string[] = [];
 
 // Use this when a repository's "Website" field on GitHub is empty or wrong.
-// Example: { "stockmarket.io": "https://thestockmarket.io" }
-export const HOMEPAGE_OVERRIDES: Record<string, string> = {};
+export const HOMEPAGE_OVERRIDES: Record<string, string> = {
+  "stockmarket.io": "https://thestockmarket.io",
+  "creativebee.app": "https://creativebee.app",
+};
 
 // Hosts that serve this portfolio itself. A site that only allows same-origin
 // embedding is still embeddable when it lives on one of these.

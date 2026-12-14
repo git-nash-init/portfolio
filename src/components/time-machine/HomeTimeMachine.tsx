@@ -1,0 +1,131 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "wouter";
+import { ArrowRight, Volume2, VolumeX } from "lucide-react";
+import "./time-machine.css";
+import Dial, { type DialApi } from "./Dial";
+import Rail from "./Rail";
+import { useDialSound } from "./dial/sound";
+import { STATUS_META, dialDate, dialLabel, fetchSites, hostOf, monthYear, type Site } from "../../lib/timeMachine";
+
+/**
+ * The Time Machine as a section of the home page: the real dial, and a panel naming the project
+ * under the lens. No website is loaded here; the panel opens the full-screen view for that.
+ */
+export default function HomeTimeMachine() {
+  const [sites, setSites] = useState<Site[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [index, setIndex] = useState(0);
+  const indexRef = useRef(0);
+  const dialRef = useRef<DialApi>(null);
+  const [muted, toggleSound] = useDialSound();
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    setFailed(false);
+    fetchSites(ctrl.signal)
+      .then((list) => {
+        if (!list.length) throw new Error("empty");
+        indexRef.current = list.length - 1; // newest project
+        setIndex(list.length - 1);
+        setSites(list);
+      })
+      .catch((err) => { if (err?.name !== "AbortError") setFailed(true); });
+    return () => ctrl.abort();
+  }, [attempt]);
+
+  const stops = useMemo(() => (sites || []).map((s) => ({ big: dialDate(s.created_at), label: dialLabel(s.name) })), [sites]);
+  const descriptions = useMemo(
+    () => (sites || []).map((s, i) => `${i + 1} of ${sites!.length}: ${s.name}, ${monthYear(s.created_at)}, ${STATUS_META[s.status].label}`),
+    [sites],
+  );
+
+  const show = useCallback((pos: number) => {
+    const n = sites?.length || 1;
+    const i = Math.max(0, Math.min(n - 1, Math.round(pos)));
+    if (i !== indexRef.current) {
+      indexRef.current = i;
+      setIndex(i);
+    }
+  }, [sites]);
+
+  if (!sites) {
+    return (
+      <div className="tm-home tm-home-empty" role="status">
+        {failed ? (
+          <>
+            <p className="tm-boot-title">The timeline did not load.</p>
+            <p className="tm-home-empty-text">GitHub may be busy. Your connection could also have dropped.</p>
+            <div className="tm-card-actions">
+              <button type="button" className="tm-btn tm-btn-primary" data-cursor-link onClick={() => setAttempt((a) => a + 1)}>Try again</button>
+              <Link href="/projects" className="tm-btn" data-cursor-link>See the project list</Link>
+            </div>
+          </>
+        ) : (
+          <>
+            <span className="tm-loading-bar" aria-hidden="true" />
+            <p className="tm-loading-host">Warming up the time machine</p>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  const site = sites[index];
+  const meta = STATUS_META[site.status];
+
+  return (
+    <div className="tm-home">
+      <Link
+        href={`/time-machine?repo=${encodeURIComponent(site.name)}`}
+        className="tm-home-panel"
+        data-cursor-link
+        aria-label={`Open ${site.name} in the Time Machine`}
+      >
+        <span className="tm-home-date" aria-hidden="true">{dialDate(site.created_at)}</span>
+        <span className="tm-home-body">
+          <span className={`tm-chip tm-chip-${site.status}`}>
+            <span className="tm-dot" />
+            {meta.label}
+          </span>
+          <span className="tm-home-name">{site.name}</span>
+          <span className="tm-home-desc">{site.description || "No description on GitHub yet."}</span>
+          <span className="tm-home-host">{site.homepage ? hostOf(site.homepage) : "No live link yet"} · {monthYear(site.created_at)}</span>
+        </span>
+        <span className="tm-home-go">
+          <span>{site.status === "live" ? "Use the live site" : "Open in the Time Machine"}</span>
+          <ArrowRight size={16} aria-hidden="true" />
+        </span>
+      </Link>
+
+      <div className="tm-home-console">
+        <div className="tm-home-strip">
+          <span className="tm-home-count">{index + 1} / {sites.length}</span>
+          <span className="tm-home-hint" aria-hidden="true">Drag the dial to travel</span>
+          <button
+            type="button"
+            className="tm-home-sound"
+            data-cursor-link
+            aria-pressed={!muted}
+            aria-label={muted ? "Turn dial sound on" : "Turn dial sound off"}
+            title={muted ? "Sound is off" : "Sound is on"}
+            onClick={toggleSound}
+          >
+            {muted ? <VolumeX size={14} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
+          </button>
+        </div>
+        <Rail sites={sites} index={index} onPick={(i) => dialRef.current?.setIndex(i)} />
+        <Dial
+          ref={dialRef}
+          inline
+          stops={stops}
+          descriptions={descriptions}
+          startIndex={sites.length - 1}
+          index={index}
+          onChange={show}
+          onSettle={show}
+        />
+      </div>
+    </div>
+  );
+}

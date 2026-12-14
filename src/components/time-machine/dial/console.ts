@@ -9,6 +9,21 @@ export type DialCallbacks = {
   onSettle?: (index: number) => void;
   onGrab?: () => void;
   onRelease?: () => void;
+  /**
+   * Fires as the drum turns, for sound: "tick" for each tenth of a stop that passes the lens,
+   * "detent" when the drum drops into a stop. strength is 0..1 and grows with speed.
+   */
+  onTick?: (kind: DialTick, strength: number) => void;
+};
+
+export type DialTick = "tick" | "detent";
+
+export type DialOptions = {
+  /**
+   * The dial sits inside a scrolling page: vertical wheel and vertical touch swipes are left
+   * to the page, and the canvas keeps whatever cursor the page gives it.
+   */
+  inline?: boolean;
 };
 
 export type DialHandle = {
@@ -156,7 +171,9 @@ function computeLayout(w: number, h: number, dpr: number): Layout {
 }
 
 /** Creates the dial on a canvas. Returns null when WebGL2 is not available, so the caller can fall back. */
-export function createDial(canvas: HTMLCanvasElement, stops: DialStop[], startIndex: number, cb: DialCallbacks): DialHandle | null {
+export function createDial(canvas: HTMLCanvasElement, stops: DialStop[], startIndex: number, cb: DialCallbacks, opts: DialOptions = {}): DialHandle | null {
+  const inline = !!opts.inline;
+  const setCursor = (c: string) => { if (!inline) canvas.style.cursor = c; };
   const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "low-power" });
   if (!gl) return null;
 
@@ -208,6 +225,9 @@ export function createDial(canvas: HTMLCanvasElement, stops: DialStop[], startIn
   let anchor = pos;
   let travelSpeed = 8.5;
   let restIndex = Math.round(pos);
+  // Sound: tickK is the tenth-of-a-stop mark last heard; the detent re-arms once the drum leaves a stop.
+  let tickK = Math.floor(pos * 10 + 0.5);
+  let detentArmed = false;
   let disposed = false;
   let raf = 0;
   let lastT = 0;
@@ -243,16 +263,38 @@ export function createDial(canvas: HTMLCanvasElement, stops: DialStop[], startIn
     pos = index;
     vel = 0;
     goal = null;
-    if (index !== restIndex) {
-      restIndex = index;
-    }
+    restIndex = index;
+    tickK = index * 10;
     cb.onChange?.(pos);
     cb.onSettle?.(index);
+  }
+
+  /** Reports the marks the drum has passed since the last call. */
+  function ticks() {
+    if (!cb.onTick) return;
+    const speed = Math.abs(vel);
+    const k = Math.floor(pos * 10 + 0.5);
+    if (k !== tickK) {
+      const crossed = Math.max(k, tickK);
+      tickK = k;
+      // Whole stops are the detent's job.
+      if (((crossed % 10) + 10) % 10 !== 0 && pos > -0.05 && pos < last + 0.05) cb.onTick("tick", Math.min(1, 0.25 + speed / 9));
+    }
+    const stop = Math.round(pos);
+    const off = Math.abs(pos - stop);
+    if (off > 0.22) detentArmed = true;
+    else if (detentArmed && off < 0.07 && stop >= 0 && stop <= last) {
+      detentArmed = false;
+      cb.onTick("detent", Math.min(1, 0.45 + speed / 7));
+    }
   }
 
   function goTo(index: number, animate: boolean) {
     const target = clamp(Math.round(index), 0, last);
     if (!animate) {
+      // An instant jump (reduced motion) still lands with one click.
+      if (target !== restIndex) cb.onTick?.("detent", 0.2);
+      detentArmed = false;
       settle(target);
       wake();
       return;
@@ -296,6 +338,7 @@ export function createDial(canvas: HTMLCanvasElement, stops: DialStop[], startIn
         }
         vel += acc * s;
         pos += vel * s;
+        ticks(); // per substep, so a fast spin cannot jump over a stop unheard
       }
       const rest = goal !== null ? goal : clamp(Math.round(pos), 0, last);
       const arrived = goal === null || Math.abs(anchor - goal) < 1e-6;
@@ -304,7 +347,10 @@ export function createDial(canvas: HTMLCanvasElement, stops: DialStop[], startIn
         moving = false;
       }
     }
-    if (pos !== before) cb.onChange?.(pos);
+    if (pos !== before) {
+      ticks();
+      cb.onChange?.(pos);
+    }
     return moving;
   }
 
@@ -392,7 +438,7 @@ export function createDial(canvas: HTMLCanvasElement, stops: DialStop[], startIn
       samples: [{ t: performance.now(), v: pos }],
       isTouch: e.pointerType !== "mouse",
     };
-    canvas.style.cursor = "grabbing";
+    setCursor("grabbing");
     cb.onGrab?.();
     wake();
   }
@@ -412,7 +458,7 @@ export function createDial(canvas: HTMLCanvasElement, stops: DialStop[], startIn
     if (pressBtn) return;
     const b = hitBtn(x, y);
     if (b !== hoverBtn) { hoverBtn = b; wake(); }
-    canvas.style.cursor = b ? "pointer" : "grab";
+    setCursor(b ? "pointer" : "grab");
   }
 
   function onPointerUp(e: PointerEvent) {
@@ -428,7 +474,7 @@ export function createDial(canvas: HTMLCanvasElement, stops: DialStop[], startIn
     if (!drag || e.pointerId !== drag.id) return;
     const d = drag;
     drag = null;
-    canvas.style.cursor = "grab";
+    setCursor("grab");
     const now = performance.now();
     const tap = e.type === "pointerup" && now - d.t0 < 500 && d.moved < (d.isTouch ? 8 : 3);
     if (tap) {
@@ -440,7 +486,9 @@ export function createDial(canvas: HTMLCanvasElement, stops: DialStop[], startIn
       const lastS = d.samples[d.samples.length - 1];
       const span = (lastS.t - first.t) / 1000;
       const held = now - lastS.t > 90;
-      vel = held || span < 0.012 ? 0 : clamp((lastS.v - first.v) / span, -MAX_FLICK, MAX_FLICK);
+      // A cancelled touch (the page took over to scroll) lets go without a flick.
+      const cancelled = e.type !== "pointerup";
+      vel = cancelled || held || span < 0.012 ? 0 : clamp((lastS.v - first.v) / span, -MAX_FLICK, MAX_FLICK);
       if (pos < 0 || pos > last) vel = 0;
     }
     cb.onRelease?.();
@@ -458,6 +506,8 @@ export function createDial(canvas: HTMLCanvasElement, stops: DialStop[], startIn
     goTo(dest, true);
   }
   function onWheel(e: WheelEvent) {
+    // Inside a page, an up/down scroll belongs to the page; only a sideways one turns the dial.
+    if (inline && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) return;
     e.preventDefault();
     if (drag) return;
     const unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? 400 : 1;
@@ -480,7 +530,7 @@ export function createDial(canvas: HTMLCanvasElement, stops: DialStop[], startIn
   canvas.addEventListener("pointercancel", onPointerUp);
   canvas.addEventListener("pointerleave", onLeave);
   canvas.addEventListener("wheel", onWheel, { passive: false });
-  canvas.style.cursor = "grab";
+  setCursor("grab");
 
   const handle: DialHandle = {
     layout(width, height, dpr) {

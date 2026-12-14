@@ -1,5 +1,6 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent } from "react";
 import { createDial, type DialHandle, type DialStop } from "./dial/console";
+import { dialSound } from "./dial/sound";
 
 export type DialApi = {
   setIndex: (index: number, animate?: boolean) => void;
@@ -15,14 +16,16 @@ type Props = {
   index: number;
   onChange: (pos: number) => void;
   onSettle: (index: number) => void;
-  onGrab: () => void;
-  onRelease: () => void;
+  onGrab?: () => void;
+  onRelease?: () => void;
+  /** The dial sits inside a scrolling page (the home section) rather than on its own screen. */
+  inline?: boolean;
 };
 
 const HEIGHT = 104;
 
 const Dial = forwardRef<DialApi, Props>(function Dial(props, ref) {
-  const { stops, descriptions, startIndex, index } = props;
+  const { stops, descriptions, startIndex, index, inline } = props;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const dialRef = useRef<DialHandle | null>(null);
@@ -39,9 +42,10 @@ const Dial = forwardRef<DialApi, Props>(function Dial(props, ref) {
     const dial = createDial(canvas, stops, startIndex, {
       onChange: (pos) => cbRef.current.onChange(pos),
       onSettle: (i) => cbRef.current.onSettle(i),
-      onGrab: () => cbRef.current.onGrab(),
-      onRelease: () => cbRef.current.onRelease(),
-    });
+      onGrab: () => { dialSound.play("grab"); cbRef.current.onGrab?.(); },
+      onRelease: () => { dialSound.play("release"); cbRef.current.onRelease?.(); },
+      onTick: (kind, strength) => dialSound.tick(kind, strength),
+    }, { inline });
     if (!dial) {
       setFallback(true);
       return;
@@ -81,13 +85,40 @@ const Dial = forwardRef<DialApi, Props>(function Dial(props, ref) {
     },
   }), [stops]);
 
+  const api = () => ({
+    setIndex(i: number, animate = true) {
+      const target = Math.max(0, Math.min(stops.length - 1, i));
+      if (dialRef.current) dialRef.current.setIndex(target, animate && !reduceMotion.current);
+    },
+    nudge(dir: number) {
+      if (!dialRef.current) return;
+      if (reduceMotion.current) dialRef.current.setIndex(dialRef.current.target() + dir, false);
+      else dialRef.current.nudge(dir);
+    },
+  });
+
+  // Keys work while the dial itself has focus; a page-level handler can skip what is handled here.
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const d = api();
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") d.nudge(-1);
+    else if (e.key === "ArrowRight" || e.key === "ArrowUp") d.nudge(1);
+    else if (e.key === "Home") d.setIndex(0);
+    else if (e.key === "End") d.setIndex(stops.length - 1);
+    else if (e.key === "PageUp") d.setIndex(index - 5);
+    else if (e.key === "PageDown") d.setIndex(index + 5);
+    else return;
+    e.preventDefault();
+  };
+
   if (fallback) return <FallbackList {...props} />;
 
   return (
     <div ref={wrapRef} className="tm-dial">
       <canvas
         ref={canvasRef}
-        className="tm-dial-canvas"
+        className={`tm-dial-canvas${inline ? " is-inline" : ""}`}
+        onKeyDown={onKeyDown}
         style={{ height: HEIGHT }}
         role="slider"
         tabIndex={0}

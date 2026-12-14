@@ -1,13 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
-import { ArrowLeft, ExternalLink, Github, RotateCw } from "lucide-react";
+import { ArrowLeft, ChevronUp, ExternalLink, Github, Maximize2, Minimize2, RotateCw, Volume2, VolumeX } from "lucide-react";
 import "../components/time-machine/time-machine.css";
 import Dial, { type DialApi } from "../components/time-machine/Dial";
-import { Passing, SiteFrame, StatusCard } from "../components/time-machine/Stage";
+import Rail from "../components/time-machine/Rail";
+import { useDialSound } from "../components/time-machine/dial/sound";
+import { Passing, SiteFrame, StatusCard, type ScrollSignal } from "../components/time-machine/Stage";
 import { usePageMeta } from "../lib/seo";
-import { STATUS_META, dialDate, dialLabel, fetchSites, hostOf, monthYear, yearOf, type Site } from "../lib/timeMachine";
+import { STATUS_META, dialDate, dialLabel, fetchSites, hostOf, monthYear, type Site } from "../lib/timeMachine";
 
 const SETTLE_DELAY_MS = 140;
+// Full screen: how long the timeline stays up before it slides away on its own.
+const TUCK_AFTER_ENTER_MS = 3200;
+const TUCK_AFTER_USE_MS = 3500;
+const TUCK_AFTER_LEAVE_MS = 900;
+
+type FullscreenEl = HTMLElement & { webkitRequestFullscreen?: () => void };
+type FullscreenDoc = Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => void };
+const fullscreenElement = () => document.fullscreenElement || (document as FullscreenDoc).webkitFullscreenElement || null;
 
 function initialIndex(sites: Site[]): number {
   const wanted = new URLSearchParams(window.location.search).get("repo")?.toLowerCase();
@@ -35,9 +45,21 @@ export default function TimeMachinePage() {
   const [recent, setRecent] = useState<number[]>([]); // ids of mounted live sites, newest last
   const [reloads, setReloads] = useState<Record<number, number>>({});
   const [hintsDone, setHintsDone] = useState(false);
+  const [immersive, setImmersive] = useState(false); // the site fills the whole screen
+  const [tucked, setTucked] = useState(false);       // full screen only: timeline slid out of view
+  const [muted, toggleSound] = useDialSound();
   const dialRef = useRef<DialApi>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const consoleRef = useRef<HTMLElement>(null);
   const hoverRef = useRef(0);
   const settleTimer = useRef(0);
+  const tuckTimer = useRef(0);
+  const immersiveRef = useRef(false);
+  const busyRef = useRef(false);        // the dial is held or still turning
+  const overConsole = useRef(false);    // a mouse is resting on the timeline
+  const activeId = useRef(0);
+  const scrollAware = useRef(new Set<number>()); // sites that report their own scrolling
+  const wasFullscreen = useRef(false);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -58,7 +80,94 @@ export default function TimeMachinePage() {
 
   useEffect(() => {
     const t = window.setTimeout(() => setHintsDone(true), 9000);
-    return () => { window.clearTimeout(t); window.clearTimeout(settleTimer.current); };
+    return () => { window.clearTimeout(t); window.clearTimeout(settleTimer.current); window.clearTimeout(tuckTimer.current); };
+  }, []);
+
+  // ── full screen: the timeline gets out of the way while the visitor uses the site ──
+  const cancelTuck = useCallback(() => window.clearTimeout(tuckTimer.current), []);
+  const armTuck = useCallback((ms: number) => {
+    window.clearTimeout(tuckTimer.current);
+    if (!immersiveRef.current) return;
+    const fire = () => {
+      if (!immersiveRef.current || overConsole.current) return;
+      // A site that reports its scrolling hides the timeline itself, on the first scroll down.
+      if (scrollAware.current.has(activeId.current)) return;
+      if (busyRef.current) { tuckTimer.current = window.setTimeout(fire, 1200); return; }
+      setTucked(true);
+    };
+    tuckTimer.current = window.setTimeout(fire, ms);
+  }, []);
+  const reveal = useCallback(() => {
+    setTucked(false);
+    armTuck(TUCK_AFTER_USE_MS);
+  }, [armTuck]);
+
+  const enterImmersive = useCallback(() => {
+    immersiveRef.current = true;
+    setImmersive(true);
+    setTucked(false);
+    setHintsDone(true);
+    armTuck(TUCK_AFTER_ENTER_MS);
+    // Real full screen where the browser has it (not on iPhone); the layout fills the window either way.
+    const el = rootRef.current as FullscreenEl | null;
+    try {
+      if (el?.requestFullscreen) el.requestFullscreen().catch(() => {});
+      else el?.webkitRequestFullscreen?.();
+    } catch { /* stays as a full-window view */ }
+  }, [armTuck]);
+
+  const leaveImmersive = useCallback(() => {
+    immersiveRef.current = false;
+    wasFullscreen.current = false;
+    window.clearTimeout(tuckTimer.current);
+    setImmersive(false);
+    setTucked(false);
+    if (fullscreenElement()) {
+      const doc = document as FullscreenDoc;
+      try {
+        if (doc.exitFullscreen) doc.exitFullscreen().catch(() => {});
+        else doc.webkitExitFullscreen?.();
+      } catch { /* already out */ }
+    }
+  }, []);
+
+  // Leaving browser full screen another way (Esc, the browser's own button) leaves this mode too.
+  useEffect(() => {
+    const onChange = () => {
+      if (fullscreenElement() === rootRef.current) wasFullscreen.current = true;
+      else if (!fullscreenElement() && wasFullscreen.current) leaveImmersive();
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    document.addEventListener("webkitfullscreenchange", onChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", onChange);
+      document.removeEventListener("webkitfullscreenchange", onChange);
+    };
+  }, [leaveImmersive]);
+
+  // Clicking or tapping into the site moves focus into it: the visitor is using the site now.
+  useEffect(() => {
+    if (!immersive) return;
+    const onBlur = () => {
+      if (document.activeElement?.tagName !== "IFRAME") return;
+      if (scrollAware.current.has(activeId.current)) return;
+      armTuck(250);
+    };
+    window.addEventListener("blur", onBlur);
+    return () => window.removeEventListener("blur", onBlur);
+  }, [immersive, armTuck]);
+
+  // What a site tells us about its own scrolling (only sites that can: see Stage.tsx).
+  const onSiteScroll = useCallback((id: number, signal: ScrollSignal) => {
+    scrollAware.current.add(id);
+    if (!immersiveRef.current || id !== activeId.current) return;
+    if (signal === "down") {
+      window.clearTimeout(tuckTimer.current);
+      if (!busyRef.current && !overConsole.current) setTucked(true);
+    } else if (signal === "up") {
+      window.clearTimeout(tuckTimer.current);
+      setTucked(false);
+    }
   }, []);
 
   const stops = useMemo(() => (sites || []).map((s) => ({ big: dialDate(s.created_at), label: dialLabel(s.name) })), [sites]);
@@ -81,18 +190,31 @@ export default function TimeMachinePage() {
     setHover(i);
     window.clearTimeout(settleTimer.current);
     settleTimer.current = window.setTimeout(() => setActive(i), SETTLE_DELAY_MS);
-  }, []);
+    if (!overConsole.current) armTuck(TUCK_AFTER_USE_MS);
+  }, [armTuck]);
 
   const onGrab = useCallback(() => {
     window.clearTimeout(settleTimer.current);
     setGrabbed(true);
     setHintsDone(true);
   }, []);
-  const onRelease = useCallback(() => setGrabbed(false), []);
+  const onRelease = useCallback(() => {
+    setGrabbed(false);
+    if (!overConsole.current) armTuck(TUCK_AFTER_USE_MS);
+  }, [armTuck]);
 
   const site = sites ? sites[active] : null;
   const passing = sites ? sites[hover] : null;
   const scrubbing = hover !== active;
+  busyRef.current = grabbed || scrubbing;
+  activeId.current = site ? site.id : 0;
+  const hidden = immersive && tucked;
+
+  // A hidden timeline cannot be tabbed into.
+  useEffect(() => {
+    const el = consoleRef.current;
+    if (el) el.inert = hidden;
+  }, [hidden]);
 
   // Keep the last few live sites mounted (fewer on phones) and drop the oldest.
   useEffect(() => {
@@ -130,7 +252,12 @@ export default function TimeMachinePage() {
   useEffect(() => {
     if (!sites) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.defaultPrevented) { // the dial handled the key itself
+        if (immersiveRef.current) reveal();
+        return;
+      }
+      if (e.key === "Escape" && immersiveRef.current) { leaveImmersive(); return; }
       const dial = dialRef.current;
       if (!dial) return;
       if (e.key === "ArrowLeft") dial.nudge(-1);
@@ -142,10 +269,11 @@ export default function TimeMachinePage() {
       else return;
       e.preventDefault();
       setHintsDone(true);
+      if (immersiveRef.current) reveal();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [sites]);
+  }, [sites, reveal, leaveImmersive]);
 
   if (!sites) {
     return (
@@ -182,7 +310,7 @@ export default function TimeMachinePage() {
   const canOpen = !!shown.homepage && shown.status !== "down";
 
   return (
-    <div className={`tm-root${grabbed ? " is-grabbed" : ""}`}>
+    <div ref={rootRef} className={`tm-root${grabbed ? " is-grabbed" : ""}${immersive ? " is-immersive" : ""}${hidden ? " is-tucked" : ""}`}>
       <header className="tm-bar">
         <Link href="/" className="tm-back" aria-label="Back to portfolio"><ArrowLeft size={15} aria-hidden="true" /><span>Portfolio</span></Link>
         <p className="tm-brand">Time Machine<span className="tm-count">{hover + 1} / {sites.length}</span></p>
@@ -196,10 +324,23 @@ export default function TimeMachinePage() {
         </div>
 
         <div className="tm-actions">
+          <button
+            type="button"
+            className="tm-icon-btn tm-sound"
+            aria-pressed={!muted}
+            aria-label={muted ? "Turn dial sound on" : "Turn dial sound off"}
+            title={muted ? "Dial sound is off" : "Dial sound is on"}
+            onClick={toggleSound}
+          >
+            {muted ? <VolumeX size={15} aria-hidden="true" /> : <Volume2 size={15} aria-hidden="true" />}
+          </button>
+          <button type="button" className="tm-icon-btn" aria-label="Full screen" title="Full screen" onClick={enterImmersive}>
+            <Maximize2 size={15} aria-hidden="true" />
+          </button>
           {current.status === "live" && !scrubbing && (
             <button
               type="button"
-              className="tm-icon-btn"
+              className="tm-icon-btn tm-reload"
               aria-label={`Reload ${current.name}`}
               title="Reload this site"
               onClick={() => setReloads((r) => ({ ...r, [current.id]: (r[current.id] || 0) + 1 }))}
@@ -224,7 +365,7 @@ export default function TimeMachinePage() {
           {recent.map((id) => {
             const s = sites.find((x) => x.id === id);
             if (!s) return null;
-            return <SiteFrame key={id} site={s} visible={s.id === current.id} reloadKey={reloads[id] || 0} />;
+            return <SiteFrame key={id} site={s} visible={s.id === current.id} reloadKey={reloads[id] || 0} onScroll={onSiteScroll} />;
           })}
           {current.status !== "live" && <StatusCard site={current} />}
           {scrubbing && passing && <Passing site={passing} />}
@@ -235,7 +376,31 @@ export default function TimeMachinePage() {
         </div>
       </main>
 
-      <footer className="tm-console">
+      {immersive && (
+        <div className="tm-float">
+          <button type="button" className="tm-icon-btn" aria-label="Exit full screen" title="Exit full screen" onClick={leaveImmersive}>
+            <Minimize2 size={15} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+      {hidden && (
+        <>
+          {/* Moving to the bottom edge, or tapping the tab, brings the timeline back. */}
+          <div className="tm-edge" onPointerEnter={reveal} onPointerDown={reveal} />
+          <button type="button" className="tm-handle" onClick={reveal} aria-label="Show the timeline">
+            <ChevronUp size={14} aria-hidden="true" />
+            <span>Timeline</span>
+          </button>
+        </>
+      )}
+
+      <footer
+        ref={consoleRef}
+        className="tm-console"
+        onPointerEnter={(e) => { if (e.pointerType === "mouse") { overConsole.current = true; cancelTuck(); } }}
+        onPointerLeave={(e) => { if (e.pointerType === "mouse") { overConsole.current = false; armTuck(TUCK_AFTER_LEAVE_MS); } }}
+        onPointerDown={cancelTuck}
+      >
         <Rail sites={sites} index={hover} onPick={(i) => { setHintsDone(true); dialRef.current?.setIndex(i); }} />
         <Dial
           ref={dialRef}
@@ -249,49 +414,6 @@ export default function TimeMachinePage() {
           onRelease={onRelease}
         />
       </footer>
-    </div>
-  );
-}
-
-/** The whole timeline at a glance: one mark per project, coloured by status, with the years underneath. */
-function Rail({ sites, index, onPick }: { sites: Site[]; index: number; onPick: (i: number) => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const dragging = useRef(false);
-
-  const pick = (clientX: number) => {
-    const el = ref.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const t = (clientX - r.left) / Math.max(r.width, 1);
-    onPick(Math.max(0, Math.min(sites.length - 1, Math.floor(t * sites.length))));
-  };
-
-  return (
-    <div
-      ref={ref}
-      className="tm-rail"
-      aria-hidden="true"
-      onPointerDown={(e) => { dragging.current = true; e.currentTarget.setPointerCapture(e.pointerId); pick(e.clientX); }}
-      onPointerMove={(e) => { if (dragging.current) pick(e.clientX); }}
-      onPointerUp={() => { dragging.current = false; }}
-      onPointerCancel={() => { dragging.current = false; }}
-    >
-      {sites.map((s, i) => {
-        const year = yearOf(s.created_at);
-        const newYear = i === 0 || year !== yearOf(sites[i - 1].created_at);
-        // A year label may only be as wide as the run of projects it heads.
-        const run = newYear ? sites.filter((x) => yearOf(x.created_at) === year).length : 0;
-        return (
-          <span key={s.id} className={`tm-rail-stop${i === index ? " is-active" : ""}${newYear ? " is-year" : ""}`}>
-            <span className={`tm-rail-mark tm-dot-${s.status}`} />
-            {newYear && (
-              <span className="tm-rail-year" data-short={`'${String(year).slice(2)}`} style={{ maxWidth: `calc(${run} * 100% - 2px)` }}>
-                {year}
-              </span>
-            )}
-          </span>
-        );
-      })}
     </div>
   );
 }

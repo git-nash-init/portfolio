@@ -1,14 +1,79 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ExternalLink, Github, Globe } from "lucide-react";
 import { LANG_COLORS, fetchReadmePreview, timeAgo, type Repo } from "../../lib/github";
 import { STATUS_META, dialDate, hostOf, monthYear, type Site } from "../../lib/timeMachine";
 
 const SLOW_AFTER_MS = 12000;
+const SCROLL_STEP_PX = 6;
+
+/**
+ * What an embedded site can tell the page about its own scrolling.
+ *
+ * A browser never lets one website watch the scrolling inside another, so this only works for:
+ *  - a site on this same domain (the portfolio itself), which the page may read directly;
+ *  - a site that chooses to report it, by posting { type: "time-machine:scroll", dir: "down" | "up" }
+ *    to its parent window (see the snippet in the README).
+ * "ready" means the site can be read, before any scrolling has happened.
+ */
+export type ScrollSignal = "ready" | "down" | "up";
+
+type FrameProps = {
+  site: Site;
+  visible: boolean;
+  reloadKey: number;
+  onScroll?: (id: number, signal: ScrollSignal) => void;
+};
 
 /** One live website. Stays mounted while it is in the recent list, so coming back to it is instant. */
-export function SiteFrame({ site, visible, reloadKey }: { site: Site; visible: boolean; reloadKey: number }) {
+export function SiteFrame({ site, visible, reloadKey, onScroll }: FrameProps) {
   const [loaded, setLoaded] = useState(false);
   const [slow, setSlow] = useState(false);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const report = useRef(onScroll);
+  report.current = onScroll;
+  const detach = useRef<(() => void) | null>(null);
+
+  // A site that reports its scrolling by message.
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      if (!frameRef.current || e.source !== frameRef.current.contentWindow) return;
+      const d = e.data as { type?: unknown; dir?: unknown } | null;
+      if (!d || d.type !== "time-machine:scroll") return;
+      if (d.dir === "down" || d.dir === "up") report.current?.(site.id, d.dir);
+    };
+    window.addEventListener("message", onMessage);
+    return () => {
+      window.removeEventListener("message", onMessage);
+      detach.current?.();
+      detach.current = null;
+    };
+  }, [site.id]);
+
+  // A site on this same domain: read its scrolling directly.
+  const watchSameOrigin = () => {
+    detach.current?.();
+    detach.current = null;
+    try {
+      const win = frameRef.current?.contentWindow;
+      if (!win) return;
+      const doc = win.document; // throws for a site on another domain
+      const last = new WeakMap<object, number>();
+      const handler = (e: Event) => {
+        const t = e.target;
+        const key: object = t === doc ? doc : (t as object);
+        const y = t === doc ? win.scrollY : (t as Element).scrollTop ?? 0;
+        const before = last.get(key);
+        if (before === undefined) { last.set(key, y); return; }
+        if (Math.abs(y - before) < SCROLL_STEP_PX) return;
+        last.set(key, y);
+        report.current?.(site.id, y > before ? "down" : "up");
+      };
+      last.set(doc, win.scrollY);
+      win.addEventListener("scroll", handler, { capture: true, passive: true });
+      detach.current = () => { try { win.removeEventListener("scroll", handler, { capture: true }); } catch { /* frame already gone */ } };
+      report.current?.(site.id, "ready");
+    } catch { /* another domain: it can only report by message */ }
+  };
 
   useEffect(() => {
     setLoaded(false);
@@ -21,6 +86,7 @@ export function SiteFrame({ site, visible, reloadKey }: { site: Site; visible: b
     <div className="tm-site" style={{ display: visible ? "block" : "none" }}>
       <iframe
         key={reloadKey}
+        ref={frameRef}
         src={site.homepage}
         title={`${site.name} live site`}
         className="tm-iframe"
@@ -28,7 +94,7 @@ export function SiteFrame({ site, visible, reloadKey }: { site: Site; visible: b
         sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
         referrerPolicy="strict-origin-when-cross-origin"
         allow="fullscreen; clipboard-write"
-        onLoad={() => setLoaded(true)}
+        onLoad={() => { setLoaded(true); watchSameOrigin(); }}
       />
       {!loaded && (
         <div className="tm-loading" role="status">

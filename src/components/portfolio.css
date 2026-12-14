@@ -651,32 +651,6 @@
 .pf-skill-chip-mini .pf-skill-chip-icon { width: 36px; height: 36px; }
 .pf-skill-chip-mini .pf-skill-chip-name { font-size: 0.65rem; }
 
-/* ── OSS CONTRIBUTIONS ── */
-.pf-oss-grid {
-  display: grid; grid-template-columns: repeat(3,1fr); gap: 1rem;
-  margin-top: clamp(2rem,5vw,4rem);
-}
-.pf-oss-card {
-  background: #ffffff07; border: 1px solid var(--line);
-  display: flex; flex-direction: column; gap: 1rem;
-  padding: clamp(1.2rem,2.5vw,1.8rem);
-  text-decoration: none; color: var(--text);
-  transition: background 0.3s, border-color 0.3s, transform 0.3s cubic-bezier(0.16,1,0.3,1);
-  cursor: none;
-}
-.pf-oss-card:hover { background: #39e8ff09; border-color: #39e8ff4a; transform: translateY(-4px); }
-.pf-oss-header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-.pf-oss-project { color: var(--cyan); font-family: var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; font-size: 0.78rem; font-weight: 600; }
-.pf-oss-badge {
-  background: #39e8ff22; border: 1px solid #39e8ff61; color: var(--cyan);
-  font-family: var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase;
-  font-size: 0.6rem; padding: 0.2rem 0.5rem; flex-shrink: 0;
-}
-.pf-oss-desc { color: #f4efe8a3; margin: 0; line-height: 1.55; font-size: clamp(0.88rem,1.5vw,1.02rem); flex: 1; }
-.pf-oss-footer { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: auto; }
-.pf-oss-pr { color: var(--gold); font-family: var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; font-size: 0.72rem; }
-.pf-oss-footer svg { color: #f4efe860; flex-shrink: 0; }
-
 /* ── JOURNEY (Education + Work) ── */
 .pf-journey-section { min-height: auto; }
 .pf-journey {
@@ -914,54 +888,12 @@
   text-transform: uppercase; font-size: 0.7rem;
 }
 
-/* ── TIME MACHINE TEASER ── */
-.pf-tm-teaser {
-  display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; align-items: center;
-  gap: clamp(1rem, 3vw, 2.5rem);
-  margin-top: clamp(2.5rem, 5vw, 3.5rem);
-  padding: clamp(1.2rem, 2.6vw, 1.8rem) clamp(1.2rem, 3vw, 2.2rem);
-  background: linear-gradient(180deg, #17171a, #0c0c0e);
-  border: 1px solid #ffffff24; border-radius: 14px;
-  color: var(--text); text-decoration: none; cursor: none;
-  transition: border-color 0.35s, transform 0.45s cubic-bezier(0.16,1,0.3,1);
-}
-.pf-tm-teaser:hover { border-color: #ffb05499; transform: translateY(-2px); }
-.pf-tm-teaser:focus-visible { outline: 2px solid #ffb054; outline-offset: 3px; }
-.pf-tm-teaser-copy { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
-.pf-tm-teaser-kicker {
-  color: #ffb054; font-family: var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; font-size: 0.7rem;
-}
-.pf-tm-teaser-title { font-family: var(--font-display); font-size: clamp(1.5rem, 3vw, 2.2rem); line-height: 1.05; letter-spacing: 0.02em; }
-.pf-tm-teaser-text { color: #f4efe8c4; font-size: 0.95rem; line-height: 1.5; max-width: 34rem; }
-.pf-tm-teaser-dial {
-  display: flex; align-items: center; justify-content: space-between; gap: 0.6rem;
-  height: 56px; padding: 0 1.1rem;
-  background: linear-gradient(180deg, #050506, #1c1c20 46%, #08080a);
-  border: 1px solid #ffffff2e; border-radius: 8px;
-  box-shadow: inset 0 6px 10px #000000b3, inset 0 -4px 8px #00000080;
-  overflow: hidden;
-}
-.pf-tm-teaser-stop {
-  font: 700 0.95rem/1 "Arial Narrow", Arial, sans-serif; letter-spacing: 0.06em; color: #f4efe866; white-space: nowrap;
-}
-.pf-tm-teaser-stop.is-lit {
-  color: #ffd9a0; text-shadow: 0 0 14px #ff9a3c;
-  padding: 0.55rem 0.9rem; border: 1px solid #ffffff3d; border-radius: 999px; background: #00000080;
-}
-.pf-tm-teaser-go {
-  display: inline-flex; align-items: center; gap: 0.75rem; white-space: nowrap;
-  font-family: var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.78rem; color: #ffb054;
-}
-.pf-tm-teaser-go svg { transition: transform 0.35s; }
-.pf-tm-teaser:hover .pf-tm-teaser-go svg { transform: translateX(4px); }
-.pf-tm-teaser + .pf-projects-cta { margin-top: clamp(1.4rem, 3vw, 2rem); }
-@media (max-width: 1100px) {
-  .pf-tm-teaser { grid-template-columns: minmax(0, 1fr) auto; }
-  .pf-tm-teaser-dial { display: none; }
-}
-@media (max-width: 700px) {
-  .pf-tm-teaser { grid-template-columns: 1fr; }
-}
+/* ── TIME MACHINE SECTION (the dial itself is styled in time-machine.css) ── */
+.pf-tm-section .pf-section-heading { margin-bottom: clamp(1.6rem, 4vw, 3rem); }
+.pf-tm-intro { margin: 0; max-width: 40rem; color: #f4efe8c4; font-size: clamp(0.95rem, 1.6vw, 1.1rem); line-height: 1.6; }
+/* Holds the final height before the dial loads, so nothing below it jumps. */
+.pf-tm-slot { min-height: 396px; }
+@media (max-width: 700px) { .pf-tm-slot { min-height: 470px; } }
 .pf-projects-header-links { display: flex; align-items: center; gap: clamp(0.9rem, 3vw, 1.8rem); flex-wrap: wrap; justify-content: flex-end; }
 .pf-projects-tm {
   display: inline-flex; align-items: center; gap: 0.5rem;
@@ -1220,7 +1152,6 @@
   .pf-journey-period { font-size: 0.65rem; }
   .pf-journey-card-head { grid-template-columns: 44px 1fr 16px; }
   .pf-journey-logo { width: 44px; height: 44px; }
-  .pf-oss-grid { grid-template-columns: 1fr; }
   .pf-projects-body { grid-template-columns: 1fr; }
   .pf-repo-preview-rail { position: relative; top: 0; order: -1; }
   .pf-repo-preview-frame { aspect-ratio: 16 / 9; }

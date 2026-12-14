@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback } from "react";
+import React, { Suspense, lazy, useEffect, useRef, useState, useCallback } from "react";
 import { Link } from "wouter";
 import { Code, Github, Linkedin, ExternalLink, ArrowRight, Star, GraduationCap, Briefcase, Youtube, Mail, CalendarClock, Send, Globe, Phone } from "lucide-react";
 
@@ -9,7 +9,11 @@ const WHATSAPP_URL = `https://wa.me/919395977954?text=${encodeURIComponent(WHATS
 import { usePageMeta } from "../lib/seo";
 import { GH_USER, LANG_COLORS, fetchReadmePreview, timeAgo, type Repo } from "../lib/github";
 import { SKILLS, CATEGORIES, type SkillCategory } from "../lib/skills";
+import { watchReveals } from "../lib/reveal";
 import "./portfolio.css";
+
+// Loaded only when the Time Machine section comes near the screen, so the first paint stays light.
+const HomeTimeMachine = lazy(() => import("./time-machine/HomeTimeMachine"));
 
 // Shown until the live GitHub count loads; the real figure is GH_USER's public repo count.
 const SHIPPED_FALLBACK = 35;
@@ -87,14 +91,30 @@ const JOURNEY: JourneyEntry[] = [
   },
 ];
 
-const SHIPPED = [
-  { project: "TheStockMarket.io", desc: "EdTech platform for Indian investors — courses, tools, and market education", stack: "React · Firebase", status: "LIVE", url: "https://thestockmarket.io" },
-  { project: "MyOptionTrading", desc: "Options-trading education platform with structured learning paths", stack: "Next.js · Tailwind", status: "LIVE", url: "https://myoptiontrading.com" },
-  { project: "CloudWise Avenue", desc: "Community & creator platform with courses, chat, and events", stack: "React · Vite", status: "LIVE", url: "https://cloudwiseavenue.vercel.app" },
-  { project: "CreativeBee", desc: "Motion-heavy marketing site for an AI agency", stack: "React · TypeScript", status: "LIVE", url: "https://creativebee.app" },
-  { project: "Eco Wipe Chain", desc: "Green-IT compliance tool for certified data wiping", stack: "React · TypeScript", status: "LIVE", url: "https://eco-wipe-chain.vercel.app" },
-  { project: "Gym CRM", desc: "Members, classes, attendance & payments for independent gyms — multi-tenant SaaS", stack: "Next.js · Supabase · Razorpay", status: "BUILDING", url: "https://github.com/git-nash-init" },
-];
+/** Holds the space for the home Time Machine and loads it once the visitor scrolls near it. */
+function TimeMachineSlot() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => { if (entries.some((e) => e.isIntersecting)) { setNear(true); io.disconnect(); } },
+      { rootMargin: "700px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className="pf-tm-slot" data-reveal="true">
+      {near && (
+        <Suspense fallback={null}>
+          <HomeTimeMachine />
+        </Suspense>
+      )}
+    </div>
+  );
+}
 
 function useCounter(target: number, suffix: string, isVisible: boolean): string {
   const [val, setVal] = useState("0" + suffix);
@@ -874,23 +894,15 @@ export function Portfolio() {
 
   useEffect(() => {
     if (!ready) return;
-    const els = Array.from(document.querySelectorAll("[data-reveal]"));
-    els.forEach((el) => {
+    // Also covers content that arrives later (the project rows come from GitHub after the intro).
+    return watchReveals((el) => {
       const parent = el.parentElement;
       if (!parent) return;
       const siblings = Array.from(parent.querySelectorAll(":scope > [data-reveal]"));
-      const idx = siblings.indexOf(el as Element);
-      const existing = parseFloat((el as HTMLElement).style.transitionDelay || "0") * 1000;
-      if (idx > 0 && existing === 0) {
-        (el as HTMLElement).style.transitionDelay = `${idx * 0.12}s`;
-      }
+      const idx = siblings.indexOf(el);
+      const existing = parseFloat(el.style.transitionDelay || "0") * 1000;
+      if (idx > 0 && existing === 0) el.style.transitionDelay = `${idx * 0.12}s`;
     });
-    const obs = new IntersectionObserver(
-      (entries) => { entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("is-visible"); }); },
-      { threshold: 0.1 }
-    );
-    els.forEach((el) => obs.observe(el));
-    return () => obs.disconnect();
   }, [ready]);
 
   // Repos and followers always show (with a placeholder while loading). Stars,
@@ -911,7 +923,7 @@ export function Portfolio() {
     { id: "about", label: "About" },
     { id: "numbers", label: "Numbers" },
     { id: "projects", label: "Projects" },
-    { id: "work", label: "Shipped" },
+    { id: "time-machine", label: "Time Machine" },
     { id: "journey", label: "Journey" },
     { id: "skills", label: "Skills" },
     { id: "contact", label: "Contact" },
@@ -1044,23 +1056,6 @@ export function Portfolio() {
               <h2 data-reveal="true">Systems that feel sharp before they speak.</h2>
             </div>
             <ProjectShowcase />
-            <Link href="/time-machine" className="pf-tm-teaser" data-reveal="true" data-cursor-link aria-label="Enter the Time Machine: every project on one dial, live">
-              <span className="pf-tm-teaser-copy">
-                <span className="pf-tm-teaser-kicker">New / Time Machine</span>
-                <span className="pf-tm-teaser-title">Every project. One dial. All live.</span>
-                <span className="pf-tm-teaser-text">Turn the dial through everything I have built and use each website right on the page.</span>
-              </span>
-              <span className="pf-tm-teaser-dial" aria-hidden="true">
-                <span className="pf-tm-teaser-stop">SEP '24</span>
-                <span className="pf-tm-teaser-stop">OCT '25</span>
-                <span className="pf-tm-teaser-stop is-lit">NOW</span>
-                <span className="pf-tm-teaser-stop">NEXT</span>
-              </span>
-              <span className="pf-tm-teaser-go">
-                <span>Enter the Time Machine</span>
-                <ArrowRight size={16} />
-              </span>
-            </Link>
             <div className="pf-projects-cta" data-reveal="true">
               <Link href="/projects" className="pf-projects-cta-btn" data-cursor-link>
                 <span>See All Projects</span>
@@ -1070,33 +1065,16 @@ export function Portfolio() {
           </div>
         </section>
 
-        <section id="work" data-chapter="work" className="pf-chapter pf-about-section">
+        <section id="time-machine" data-chapter="time-machine" className="pf-chapter pf-about-section pf-tm-section">
           <div className="pf-section-shell">
-            <p className="pf-chapter-label" data-reveal="true">04 / Shipped Work</p>
-            <h2 data-reveal="true">PRODUCTS IN THE WILD.</h2>
-            <div className="pf-oss-grid">
-              {SHIPPED.map((w, i) => (
-                <a
-                  key={i}
-                  href={w.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="pf-oss-card"
-                  data-reveal="true"
-                  data-cursor-link
-                >
-                  <div className="pf-oss-header">
-                    <span className="pf-oss-project">{w.project}</span>
-                    <span className="pf-oss-badge">{w.status}</span>
-                  </div>
-                  <p className="pf-oss-desc">{w.desc}</p>
-                  <div className="pf-oss-footer">
-                    <span className="pf-oss-pr">{w.stack}</span>
-                    <ExternalLink size={14} />
-                  </div>
-                </a>
-              ))}
+            <div className="pf-section-heading">
+              <p className="pf-chapter-label" data-reveal="true">04 / Time Machine</p>
+              <h2 data-reveal="true">EVERY PROJECT. ONE DIAL.</h2>
+              <p className="pf-tm-intro" data-reveal="true">
+                Turn the dial to travel through everything I have built, oldest to newest. Open any stop to use the live website.
+              </p>
             </div>
+            <TimeMachineSlot />
           </div>
         </section>
 
