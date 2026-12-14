@@ -1,5 +1,5 @@
 import { proxyGithub } from "./_github.js";
-import { HIDDEN_REPOS, HOMEPAGE_OVERRIDES, SELF_HOSTS } from "./_timeMachine.config.js";
+import { HIDDEN_REPOS, HOMEPAGE_OVERRIDES, NOT_HOSTED_REASONS, SELF_HOSTS } from "./_timeMachine.config.js";
 
 // Keep in sync with GH_USER in src/lib/github.ts.
 const GH_USER = "git-nash-init";
@@ -189,7 +189,7 @@ export async function buildSites(token: string): Promise<SiteEntry[]> {
       const homepage = normalizeHomepage(HOMEPAGE_OVERRIDES[r.name] ?? r.homepage);
       const verdict: Verdict = homepage
         ? await checkSite(homepage)
-        : { status: "none", reason: "No live link is set on this repository yet." };
+        : { status: "none", reason: NOT_HOSTED_REASONS[r.name] ?? "No live link is set on this repository yet." };
       return {
         id: r.id,
         name: r.name,

@@ -57,7 +57,8 @@ Every public repo (forks and archived ones excluded) is a stop on the dial, olde
 repo appears on its own. The site shown is the repo's **Website** field on GitHub. `/api/sites`
 checks each link and marks it `live`, `blocked` (refuses to be embedded), `protected` (login wall),
 `down`, or `none` (no link); anything but `live` gets an explanatory card instead of an iframe.
-Edit `api/_timeMachine.config.ts` to hide a repo or to set a link without touching GitHub.
+Edit `api/_timeMachine.config.ts` to hide a repo, to set a link without touching GitHub, or to
+explain on the card why a repo is not hosted.
 
 The same dial is section 04 of the home page (`HomeTimeMachine.tsx`). There it shows the project
 under the lens without loading any website; clicking the panel opens `/time-machine?repo=<name>`.
