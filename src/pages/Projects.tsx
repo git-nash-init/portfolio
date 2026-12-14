@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
-import { Github, Star, GitFork, ExternalLink, ArrowLeft, Search, Globe } from "lucide-react";
+import { Github, Star, GitFork, ExternalLink, ArrowLeft, Search, Globe, History } from "lucide-react";
 import "../components/portfolio.css";
 import { Cursor } from "../components/Portfolio";
 import { usePageMeta } from "../lib/seo";
@@ -201,16 +201,22 @@ export default function ProjectsPage() {
             <ArrowLeft size={14} />
             <span>Back to portfolio</span>
           </Link>
-          <a
-            href={`https://github.com/${GH_USER}`}
-            target="_blank"
-            rel="noreferrer"
-            className="pf-projects-github"
-            data-cursor-link
-          >
-            <Github size={14} />
-            <span>github.com/{GH_USER}</span>
-          </a>
+          <div className="pf-projects-header-links">
+            <Link href="/time-machine" className="pf-projects-tm" data-cursor-link>
+              <History size={14} />
+              <span>Time Machine</span>
+            </Link>
+            <a
+              href={`https://github.com/${GH_USER}`}
+              target="_blank"
+              rel="noreferrer"
+              className="pf-projects-github"
+              data-cursor-link
+            >
+              <Github size={14} />
+              <span>github.com/{GH_USER}</span>
+            </a>
+          </div>
         </header>
 
         <section className="pf-projects-hero">

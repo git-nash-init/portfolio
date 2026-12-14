@@ -89,6 +89,7 @@ export async function proxyGithub(pathWithQuery: string, accept: string | undefi
           language: r.language ?? null,
           topics: Array.isArray(r.topics) ? r.topics : [],
           pushed_at: r.pushed_at,
+          created_at: r.created_at ?? r.pushed_at,
           fork: !!r.fork,
           archived: !!r.archived,
           private: isPrivate,

@@ -1044,6 +1044,23 @@ export function Portfolio() {
               <h2 data-reveal="true">Systems that feel sharp before they speak.</h2>
             </div>
             <ProjectShowcase />
+            <Link href="/time-machine" className="pf-tm-teaser" data-reveal="true" data-cursor-link aria-label="Enter the Time Machine: every project on one dial, live">
+              <span className="pf-tm-teaser-copy">
+                <span className="pf-tm-teaser-kicker">New / Time Machine</span>
+                <span className="pf-tm-teaser-title">Every project. One dial. All live.</span>
+                <span className="pf-tm-teaser-text">Turn the dial through everything I have built and use each website right on the page.</span>
+              </span>
+              <span className="pf-tm-teaser-dial" aria-hidden="true">
+                <span className="pf-tm-teaser-stop">SEP '24</span>
+                <span className="pf-tm-teaser-stop">OCT '25</span>
+                <span className="pf-tm-teaser-stop is-lit">NOW</span>
+                <span className="pf-tm-teaser-stop">NEXT</span>
+              </span>
+              <span className="pf-tm-teaser-go">
+                <span>Enter the Time Machine</span>
+                <ArrowRight size={16} />
+              </span>
+            </Link>
             <div className="pf-projects-cta" data-reveal="true">
               <Link href="/projects" className="pf-projects-cta-btn" data-cursor-link>
                 <span>See All Projects</span>
