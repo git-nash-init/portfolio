@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
-import { Github, Star, GitFork, ExternalLink, ArrowLeft, Search, Globe } from "lucide-react";
+import { Github, Star, GitFork, ExternalLink, ArrowLeft, Search, Globe, History } from "lucide-react";
 import "../components/portfolio.css";
 import { Cursor } from "../components/Portfolio";
 import { usePageMeta } from "../lib/seo";
+import { watchReveals } from "../lib/reveal";
 import { GH_USER, LANG_COLORS, fetchReadmePreview, timeAgo, type Repo } from "../lib/github";
 
 function RepoCard({ repo, onHover }: { repo: Repo; onHover: (img: string | null, repo: Repo) => void }) {
@@ -154,15 +155,8 @@ export default function ProjectsPage() {
     return () => { cancelled = true; };
   }, []);
 
-  useEffect(() => {
-    const els = Array.from(document.querySelectorAll("[data-reveal]"));
-    const obs = new IntersectionObserver(
-      (entries) => entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("is-visible"); }),
-      { threshold: 0.1 }
-    );
-    els.forEach((el) => obs.observe(el));
-    return () => obs.disconnect();
-  }, [repos]);
+  // Watches cards that appear later too (after loading, searching or sorting).
+  useEffect(() => watchReveals(), []);
 
   const filtered = useMemo(() => {
     if (!repos) return [];
@@ -201,16 +195,22 @@ export default function ProjectsPage() {
             <ArrowLeft size={14} />
             <span>Back to portfolio</span>
           </Link>
-          <a
-            href={`https://github.com/${GH_USER}`}
-            target="_blank"
-            rel="noreferrer"
-            className="pf-projects-github"
-            data-cursor-link
-          >
-            <Github size={14} />
-            <span>github.com/{GH_USER}</span>
-          </a>
+          <div className="pf-projects-header-links">
+            <Link href="/time-machine" className="pf-projects-tm" data-cursor-link>
+              <History size={14} />
+              <span>Time Machine</span>
+            </Link>
+            <a
+              href={`https://github.com/${GH_USER}`}
+              target="_blank"
+              rel="noreferrer"
+              className="pf-projects-github"
+              data-cursor-link
+            >
+              <Github size={14} />
+              <span>github.com/{GH_USER}</span>
+            </a>
+          </div>
         </header>
 
         <section className="pf-projects-hero">

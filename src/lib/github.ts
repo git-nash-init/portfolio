@@ -11,6 +11,7 @@ export type Repo = {
   language: string | null;
   topics: string[];
   pushed_at: string;
+  created_at: string;
   fork: boolean;
   archived: boolean;
   private: boolean;

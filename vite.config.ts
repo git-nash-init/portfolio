@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 import { proxyGithub } from "./api/_github.js";
+import { buildSites } from "./api/_sites.js";
 
 const env = loadEnv("development", process.cwd(), "");
 const port = Number(process.env.PORT ?? 5173);
@@ -27,6 +28,28 @@ function githubProxyPlugin(): Plugin {
   };
   return {
     name: "github-proxy",
+    configureServer(server: ViteDevServer) { server.middlewares.use(handler); },
+    configurePreviewServer(server: PreviewServer) { server.middlewares.use(handler); },
+  };
+}
+
+function sitesProxyPlugin(): Plugin {
+  const handler: Connect.NextHandleFunction = async (req, res, next) => {
+    if (!req.url || req.url.split("?")[0] !== "/api/sites") return next();
+    try {
+      const sites = await buildSites(githubToken);
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "application/json");
+      res.setHeader("Cache-Control", "public, max-age=300");
+      res.end(JSON.stringify({ generatedAt: new Date().toISOString(), sites }));
+    } catch (err) {
+      res.statusCode = 502;
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify({ error: "sites_failed", detail: String(err) }));
+    }
+  };
+  return {
+    name: "sites-proxy",
     configureServer(server: ViteDevServer) { server.middlewares.use(handler); },
     configurePreviewServer(server: PreviewServer) { server.middlewares.use(handler); },
   };
@@ -118,6 +141,7 @@ export default defineConfig({
     tailwindcss(),
     runtimeErrorOverlay(),
     githubProxyPlugin(),
+    sitesProxyPlugin(),
     leetcodeProxyPlugin(),
     ...(process.env.NODE_ENV !== "production" &&
     process.env.REPL_ID !== undefined
