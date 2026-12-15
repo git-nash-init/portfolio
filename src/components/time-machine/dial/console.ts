@@ -39,6 +39,12 @@ const CELL_W = 288;
 const CELL_H = 112;
 const COLS = 7;
 const MAX_FLICK = 28; // stops per second
+// Touch is calmer than a mouse: a finger is less precise, and a phone's drum is small.
+const TOUCH_SLOP = 12; // px a finger may wander before the drum starts to follow it
+const TOUCH_PX_PER_STOP = 116; // a finger travels at least this far to move one project
+const TOUCH_FLICK_GAIN = 0.62;
+const TOUCH_MAX_FLICK = 10; // stops per second: a swipe coasts about three projects at most
+const TOUCH_MIN_FLICK = 1.4; // slower than this, letting go just settles on the nearest project
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -234,7 +240,7 @@ export function createDial(canvas: HTMLCanvasElement, stops: DialStop[], startIn
   let dirty = true;
 
   // pointer state
-  let drag: null | { id: number; grabU: number; linear: boolean; x0: number; y0: number; t0: number; moved: number; target: number; samples: { t: number; v: number }[]; isTouch: boolean } = null;
+  let drag: null | { id: number; grabU: number; linear: boolean; x0: number; y0: number; t0: number; moved: number; target: number; samples: { t: number; v: number }[]; isTouch: boolean; live: boolean } = null;
   // wheel / trackpad: behaves like a drag that lets go once the scrolling stops
   let wheel: null | { start: number; target: number } = null;
   let pressBtn = 0; // -1 / +1 while a nudge button is held
@@ -250,6 +256,8 @@ export function createDial(canvas: HTMLCanvasElement, stops: DialStop[], startIn
     return 0;
   };
   const shape = (t: number) => (t < 0 ? t * 0.22 : t > last ? last + (t - last) * 0.22 : t);
+  /** Finger travel, in px, that moves the drum one stop. */
+  const touchStep = () => Math.max(L.sp * L.R, TOUCH_PX_PER_STOP);
 
   function wake() {
     dirty = true;
@@ -425,7 +433,8 @@ export function createDial(canvas: HTMLCanvasElement, stops: DialStop[], startIn
       wake();
       return;
     }
-    const linear = !inWindow(x, y);
+    const isTouch = e.pointerType !== "mouse";
+    const linear = isTouch || !inWindow(x, y);
     goal = null;
     wheel = null;
     window.clearTimeout(wheelIdle);
@@ -436,10 +445,12 @@ export function createDial(canvas: HTMLCanvasElement, stops: DialStop[], startIn
       x0: x, y0: y, t0: performance.now(), moved: 0,
       target: pos,
       samples: [{ t: performance.now(), v: pos }],
-      isTouch: e.pointerType !== "mouse",
+      isTouch,
+      // A finger holds the drum still until it has clearly started to slide sideways.
+      live: !isTouch,
     };
     setCursor("grabbing");
-    cb.onGrab?.();
+    if (drag.live) cb.onGrab?.();
     wake();
   }
 
@@ -447,9 +458,18 @@ export function createDial(canvas: HTMLCanvasElement, stops: DialStop[], startIn
     const { x, y } = local(e);
     if (drag && e.pointerId === drag.id) {
       drag.moved = Math.max(drag.moved, Math.hypot(x - drag.x0, y - drag.y0));
-      const raw = drag.linear ? drag.grabU - x / (L.sp * L.R) : drag.grabU - angleAt(x) / L.sp;
-      drag.target = shape(raw);
       const now = performance.now();
+      if (!drag.live) {
+        const dx = Math.abs(x - drag.x0);
+        if (dx < TOUCH_SLOP || dx < Math.abs(y - drag.y0)) return;
+        // Start following from where the finger is now, so the drum does not jump.
+        drag.live = true;
+        drag.grabU = drag.target + x / touchStep();
+        drag.samples = [{ t: now, v: drag.target }];
+        cb.onGrab?.();
+      }
+      const raw = drag.isTouch ? drag.grabU - x / touchStep() : drag.linear ? drag.grabU - x / (L.sp * L.R) : drag.grabU - angleAt(x) / L.sp;
+      drag.target = shape(raw);
       drag.samples.push({ t: now, v: drag.target });
       while (drag.samples.length > 2 && now - drag.samples[0].t > 110) drag.samples.shift();
       wake();
@@ -476,7 +496,7 @@ export function createDial(canvas: HTMLCanvasElement, stops: DialStop[], startIn
     drag = null;
     setCursor("grab");
     const now = performance.now();
-    const tap = e.type === "pointerup" && now - d.t0 < 500 && d.moved < (d.isTouch ? 8 : 3);
+    const tap = e.type === "pointerup" && now - d.t0 < 500 && (d.isTouch ? !d.live && d.moved < 24 : d.moved < 3);
     if (tap) {
       vel = 0;
       const tapped = inWindow(d.x0, d.y0) ? Math.round(pos + angleAt(d.x0) / L.sp) : Math.round(pos);
@@ -489,9 +509,12 @@ export function createDial(canvas: HTMLCanvasElement, stops: DialStop[], startIn
       // A cancelled touch (the page took over to scroll) lets go without a flick.
       const cancelled = e.type !== "pointerup";
       vel = cancelled || held || span < 0.012 ? 0 : clamp((lastS.v - first.v) / span, -MAX_FLICK, MAX_FLICK);
+      if (d.isTouch) {
+        vel = Math.abs(vel) < TOUCH_MIN_FLICK ? 0 : clamp(vel * TOUCH_FLICK_GAIN, -TOUCH_MAX_FLICK, TOUCH_MAX_FLICK);
+      }
       if (pos < 0 || pos > last) vel = 0;
     }
-    cb.onRelease?.();
+    if (d.live) cb.onRelease?.();
     wake();
   }
 

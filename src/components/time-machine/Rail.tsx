@@ -5,6 +5,9 @@ import { yearOf, type Site } from "../../lib/timeMachine";
 export default function Rail({ sites, index, onPick }: { sites: Site[]; index: number; onPick: (i: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
+  // A finger that lands on the rail picks nothing until it lifts or clearly slides sideways,
+  // so a stray touch just above the dial does not jump across the whole timeline.
+  const touch = useRef<null | { x: number; y: number; scrub: boolean }>(null);
 
   const pick = (clientX: number) => {
     const el = ref.current;
@@ -19,10 +22,30 @@ export default function Rail({ sites, index, onPick }: { sites: Site[]; index: n
       ref={ref}
       className="tm-rail"
       aria-hidden="true"
-      onPointerDown={(e) => { dragging.current = true; e.currentTarget.setPointerCapture(e.pointerId); pick(e.clientX); }}
-      onPointerMove={(e) => { if (dragging.current) pick(e.clientX); }}
-      onPointerUp={() => { dragging.current = false; }}
-      onPointerCancel={() => { dragging.current = false; }}
+      onPointerDown={(e) => {
+        dragging.current = true;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        if (e.pointerType === "mouse") { touch.current = null; pick(e.clientX); }
+        else touch.current = { x: e.clientX, y: e.clientY, scrub: false };
+      }}
+      onPointerMove={(e) => {
+        if (!dragging.current) return;
+        const t = touch.current;
+        if (t && !t.scrub) {
+          const dx = Math.abs(e.clientX - t.x);
+          if (dx < 14 || dx < Math.abs(e.clientY - t.y)) return;
+          t.scrub = true;
+        }
+        pick(e.clientX);
+      }}
+      onPointerUp={(e) => {
+        const t = touch.current;
+        // A tap picks the project under the finger; a scrub has already picked.
+        if (dragging.current && t && !t.scrub && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 14) pick(e.clientX);
+        dragging.current = false;
+        touch.current = null;
+      }}
+      onPointerCancel={() => { dragging.current = false; touch.current = null; }}
     >
       {sites.map((s, i) => {
         const year = yearOf(s.created_at);
