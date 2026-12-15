@@ -72,27 +72,53 @@ way while the site is in use. A browser never lets one website watch the scrolli
 so there are two behaviours:
 
 - A site that reports its scrolling: the timeline hides on scroll down and returns on scroll up.
-  The portfolio itself does this automatically. Any other project can opt in by adding this to its
-  page (it does nothing when the site is opened normally):
-
-  ```html
-  <script>
-    (function () {
-      if (window.parent === window) return;
-      var y = window.scrollY;
-      addEventListener("scroll", function () {
-        var now = window.scrollY, moved = now - y;
-        if (Math.abs(moved) < 8) return;
-        y = now;
-        parent.postMessage({ type: "time-machine:scroll", dir: moved > 0 ? "down" : "up" }, "*");
-      }, { passive: true });
-    })();
-  </script>
-  ```
+  The portfolio itself does this automatically, and every hosted project carries the reporter
+  below (see "Making a new project work in the Time Machine").
 
 - Every other site: the timeline slides away a few seconds after the visitor stops using it (or
   clicks into the site), and comes back from the bottom edge of the screen, the "Timeline" tab, or
   the arrow keys.
+
+## Making a new project work in the Time Machine
+
+A public repository appears on the dial by itself. Three things make its site render and behave
+well there:
+
+1. **Website link.** Set the repository's Website field on GitHub to the live address. (If that is
+   not possible, add the address to `HOMEPAGE_OVERRIDES` in `api/_timeMachine.config.ts`.)
+2. **Embedding.** The site must allow being shown inside this one: do not send `X-Frame-Options`,
+   and if it sends a `Content-Security-Policy`, its `frame-ancestors` must include
+   `'self' https://avinashthakur.com https://www.avinashthakur.com`.
+3. **Scroll reporter.** Add the code below so the full-screen timeline hides while a visitor
+   scrolls. It reports the page's own scrolling and any scrolling panel inside it, sends only the
+   direction, and does nothing when the site is opened on its own.
+
+In a bundled app (React, Next.js, Vite), put the function body in the app's own code and call it
+once on the client: in `src/main.*`, or in a `"use client"` component's `useEffect` rendered from
+the root layout. That keeps it working under a strict script policy. On a plain HTML page, add it
+before `</body>`:
+
+```html
+<script>
+  (function () {
+    if (window.parent === window) return;
+    var last = new WeakMap();
+    last.set(document, window.scrollY);
+    window.addEventListener("scroll", function (event) {
+      var target = event.target;
+      if (!target) return;
+      var y = target === document ? window.scrollY : target.scrollTop;
+      if (typeof y !== "number") return;
+      var before = last.get(target);
+      if (before === undefined) { last.set(target, y); return; }
+      var moved = y - before;
+      if (Math.abs(moved) < 8) return;
+      last.set(target, y);
+      window.parent.postMessage({ type: "time-machine:scroll", dir: moved > 0 ? "down" : "up" }, "*");
+    }, { capture: true, passive: true });
+  })();
+</script>
+```
 
 ## TODO before deploy
 
