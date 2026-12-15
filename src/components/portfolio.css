@@ -1288,3 +1288,31 @@
   color: var(--gold) !important; letter-spacing: 0.12em; font-weight: 600;
 }
 .pf-project-row[data-cursor-link] { cursor: none; }
+
+/* ── PHONE FIT ──
+   A grid or flex child is normally as wide as its longest word. With the big uppercase headlines
+   that pushed whole sections wider than a phone screen, and the page clipped the excess. Children
+   may now shrink, and the headlines scale with the screen below tablet width. */
+.pf-hero-layout > *, .pf-about-grid > *, .pf-skill-layout > *, .pf-section-heading > *,
+.pf-contact-panel > *, .pf-project-row > *, .pf-lang-stats > *, .pf-lang-stats-row > * { min-width: 0; }
+.pf-about-grid h2, .pf-section-heading h2, .pf-skill-layout h2, .pf-contact-panel h2,
+.pf-hero-word, .pf-project-main h3 { overflow-wrap: break-word; }
+.pf-contact-panel { max-width: 100%; }
+.pf-lang-stats-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1100px) {
+  .pf-hero-layout, .pf-about-grid, .pf-skill-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  .pf-about-grid h2, .pf-section-heading h2, .pf-skill-layout h2, .pf-contact-panel h2 {
+    font-size: clamp(1.9rem, 11vw, 3.6rem); line-height: 0.9;
+  }
+  .pf-hero-word { font-size: clamp(3rem, 18vw, 5rem); }
+  .pf-project-main h3 { font-size: clamp(1.6rem, 8.5vw, 2.2rem); overflow-wrap: anywhere; }
+}
+@media (max-width: 520px) {
+  .pf-lang-stats-list { grid-template-columns: minmax(0, 1fr); }
+  .pf-lang-stats-head { flex-wrap: wrap; gap: 0.35rem 1rem; }
+  .pf-repo-grid { grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
+  .pf-journey-entry > *, .pf-journey-card-head > * { min-width: 0; }
+  .pf-journey-card { overflow-wrap: anywhere; }
+}
