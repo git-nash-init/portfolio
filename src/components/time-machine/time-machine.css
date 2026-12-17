@@ -312,15 +312,36 @@
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .tm-home-go {
-  display: inline-flex; align-items: center; gap: 0.7rem; white-space: nowrap;
-  height: 46px; padding: 0 1.2rem;
-  border: 1px solid #ffb05473; border-radius: 999px; color: var(--tm-amber);
-  font: 500 0.74rem/1 var(--font-mono, monospace); letter-spacing: 0.14em; text-transform: uppercase;
-  transition: background 0.3s, border-color 0.3s;
+  /* The panel's own button: always lit, so it reads as a button before any hover and on phones. */
+  position: relative; isolation: isolate; overflow: hidden;
+  display: inline-flex; align-items: center; gap: 0.8rem; white-space: nowrap; min-width: 0;
+  height: 52px; padding: 0 0.45rem 0 1.4rem;
+  border-radius: 999px; color: #17110a;
+  background: linear-gradient(180deg, #ffc477, var(--tm-amber) 55%, #f09a34);
+  font: 700 0.78rem/1 var(--font-mono, monospace); letter-spacing: 0.14em; text-transform: uppercase;
+  box-shadow: 0 0 0 1px #ffd9a36b inset, 0 10px 30px -8px #ff9a3ca6;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s, filter 0.35s;
 }
-.tm-home-go svg { transition: transform 0.35s; }
-.tm-home-panel:hover .tm-home-go { background: #ffb0541f; border-color: var(--tm-amber); }
-.tm-home-panel:hover .tm-home-go svg { transform: translateX(4px); }
+.tm-home-go::before {
+  /* same sweep as the main button, half a cycle later so the two never flash together */
+  content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: -60%; width: 45%;
+  background: linear-gradient(100deg, transparent, #ffffffb3 50%, transparent);
+  transform: skewX(-18deg);
+  animation: tm-sheen 3.4s ease-in-out 1.7s infinite;
+}
+.tm-home-go-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tm-home-go-arrow {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; flex: none;
+  background: #17110a; color: var(--tm-amber);
+}
+.tm-home-go-arrow svg { animation: tm-nudge 2.8s ease-in-out infinite; transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+.tm-home-panel:hover .tm-home-go, .tm-home-panel:focus-visible .tm-home-go {
+  transform: translateY(-2px) scale(1.04); filter: brightness(1.06);
+  box-shadow: 0 0 0 1px #ffe6c08f inset, 0 16px 40px -8px #ff9a3ce6;
+}
+.tm-home-panel:hover .tm-home-go-arrow svg, .tm-home-panel:focus-visible .tm-home-go-arrow svg { animation: none; transform: translateX(3px); }
+.tm-home-panel:active .tm-home-go { transform: translateY(0) scale(0.98); }
+@keyframes tm-nudge { 0%, 60%, 100% { transform: translateX(0); } 72% { transform: translateX(4px); } 84% { transform: translateX(0); } }
 .tm-home-console { background: #0a0a0c; border-top: 1px solid #ffffff1f; user-select: none; -webkit-user-select: none; }
 .tm-home-strip {
   display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 8px 0 14px;
@@ -416,8 +437,6 @@
 }
 @keyframes tm-sheen { 0%, 55% { left: -60%; } 100% { left: 130%; } }
 @keyframes tm-ping { 75%, 100% { transform: scale(2.6); opacity: 0; } }
-/* The whole panel is a link too: its pill fills in on hover so it reads as a button. */
-.tm-home-panel:hover .tm-home-go { background: var(--tm-amber); border-color: var(--tm-amber); color: #17110a; }
 .tm-home .tm-btn { cursor: inherit; }
 @media (min-width: 861px) {
   /* Room for a long name on two lines; the panel's fixed height absorbs the difference. */
@@ -428,16 +447,20 @@
 }
 @media (max-width: 860px) {
   .tm-home-panel { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 1rem; min-height: 0; }
-  .tm-home-go { justify-self: start; }
+  .tm-home-go { justify-self: start; max-width: 100%; }
   .tm-home-hint { visibility: hidden; }
   .tm-home-launch { grid-template-columns: minmax(0, 1fr); }
   .tm-home-enter { width: 100%; justify-content: space-between; }
 }
 @media (max-width: 380px) {
+  .tm-home-go { height: 48px; gap: 0.6rem; padding-left: 1.1rem; font-size: 0.7rem; letter-spacing: 0.08em; }
+  .tm-home-go-arrow { width: 36px; height: 36px; }
   .tm-home-enter { font-size: 0.74rem; letter-spacing: 0.1em; min-height: 58px; gap: 0.6rem; padding: 0 1.1rem 0 0.45rem; }
   .tm-home-enter-lottie { width: 46px; height: 46px; }
 }
 @media (max-width: 340px) {
+  /* the longer label of a project that is not live must still fit */
+  .tm-home-go { font-size: 0.64rem; letter-spacing: 0.03em; padding-left: 1rem; }
   /* no room for both ends: the clock stays, the arrow goes */
   .tm-home-enter { font-size: 0.7rem; letter-spacing: 0.06em; justify-content: flex-start; }
   .tm-home-enter-arrow { display: none; }
@@ -479,7 +502,7 @@
   .tm-hints, .tm-rail-mark, .tm-btn, .tm-back, .tm-open, .tm-icon-btn, .tm-home-go, .tm-home-go svg { transition: none; }
   .tm-root.is-immersive .tm-console, .tm-root.is-immersive.is-tucked .tm-console { transition: none; }
   .tm-handle { animation: none; }
-  .tm-home-enter, .tm-home-enter::before, .tm-home-launch-dot::after { animation: none; }
+  .tm-home-enter, .tm-home-enter::before, .tm-home-launch-dot::after, .tm-home-go::before, .tm-home-go-arrow svg { animation: none; }
   .tm-home-enter, .tm-home-enter-arrow, .tm-home-enter-lottie { transition: none; }
-  .tm-home-enter::before { display: none; }
+  .tm-home-enter::before, .tm-home-go::before { display: none; }
 }
