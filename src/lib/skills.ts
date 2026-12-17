@@ -19,6 +19,7 @@ export const SKILLS: Skill[] = [
   { category: "Languages", name: "JavaScript", icon: dev("javascript") },
   { category: "Languages", name: "Python", icon: dev("python") },
   { category: "Languages", name: "C++", icon: dev("cplusplus") },
+  { category: "Languages", name: "PHP", icon: dev("php") },
   { category: "Languages", name: "SQL", icon: dev("azuresqldatabase") },
 
   { category: "Frontend", name: "Next.js", icon: dev("nextjs") },
@@ -37,8 +38,8 @@ export const SKILLS: Skill[] = [
   { category: "Backend", name: "Supabase", icon: dev("supabase") },
   { category: "Backend", name: "Firebase", icon: dev("firebase", "plain") },
 
-  { category: "Databases", name: "PostgreSQL", icon: dev("postgresql") },
   { category: "Databases", name: "MySQL", icon: dev("mysql") },
+  { category: "Databases", name: "PostgreSQL", icon: dev("postgresql") },
   { category: "Databases", name: "Firestore", icon: dev("firebase", "plain") },
 
   { category: "AI & Data", name: "Pandas", icon: dev("pandas") },
@@ -48,6 +49,7 @@ export const SKILLS: Skill[] = [
   { category: "AI & Data", name: "LLM Integration", icon: si("anthropic/f4efe8") },
 
   { category: "Cloud", name: "Vercel", icon: dev("vercel") },
+  { category: "Cloud", name: "Hostinger", icon: si("hostinger") },
   { category: "Cloud", name: "Google Cloud", icon: dev("googlecloud") },
   { category: "Cloud", name: "Razorpay", icon: si("razorpay") },
   { category: "Cloud", name: "Netlify", icon: dev("netlify") },

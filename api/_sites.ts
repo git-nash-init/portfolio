@@ -186,7 +186,9 @@ export async function buildSites(token: string): Promise<SiteEntry[]> {
 
   const entries = await Promise.all(
     repos.map(async (r): Promise<SiteEntry> => {
-      const homepage = normalizeHomepage(HOMEPAGE_OVERRIDES[r.name] ?? r.homepage);
+      // The Website link on GitHub always wins, wherever the site is hosted; the stored
+      // address is only a fallback for a repository whose link is empty.
+      const homepage = normalizeHomepage(r.homepage) || normalizeHomepage(HOMEPAGE_OVERRIDES[r.name]);
       const verdict: Verdict = homepage
         ? await checkSite(homepage)
         : { status: "none", reason: NOT_HOSTED_REASONS[r.name] ?? "No live link is set on this repository yet." };
