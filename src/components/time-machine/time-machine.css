@@ -372,7 +372,7 @@
 .tm-home-enter {
   position: relative; isolation: isolate; overflow: hidden;
   display: inline-flex; align-items: center; justify-content: center; gap: 0.9rem;
-  min-height: 64px; padding: 0 0.7rem 0 1.7rem;
+  min-height: 64px; padding: 0 1.5rem 0 0.5rem;
   border-radius: 999px; text-decoration: none; white-space: nowrap;
   color: #17110a; background: linear-gradient(180deg, #ffc477, var(--tm-amber) 55%, #f09a34);
   font: 700 0.84rem/1 var(--font-mono, monospace); letter-spacing: 0.16em; text-transform: uppercase;
@@ -387,16 +387,27 @@
   transform: skewX(-18deg);
   animation: tm-sheen 3.4s ease-in-out infinite;
 }
-.tm-home-enter-arrow {
-  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; flex: none;
+.tm-home-enter-lottie {
+  /* the dark disc that holds the Lottie clock */
+  position: relative; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; flex: none;
   background: #17110a; color: var(--tm-amber);
+  box-shadow: 0 0 0 1px #ffffff1f inset, 0 4px 14px -4px #00000080;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.tm-home-enter-lottie-stage { position: absolute; inset: 4px; }
+.tm-home-enter-lottie-stage svg { display: block; }
+.tm-home-enter-lottie-fallback { transition: opacity 0.2s; }
+.tm-home-enter-lottie[data-ready] .tm-home-enter-lottie-fallback { opacity: 0; }
+.tm-home-enter-arrow {
+  display: grid; place-items: center; flex: none;
   transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .tm-home-enter:hover, .tm-home-enter:focus-visible {
   transform: translateY(-3px) scale(1.03); filter: brightness(1.06);
   box-shadow: 0 0 0 1px #ffe6c08f inset, 0 18px 46px -8px #ff9a3cd9, 0 0 0 0 #ffb05400;
 }
-.tm-home-enter:hover .tm-home-enter-arrow, .tm-home-enter:focus-visible .tm-home-enter-arrow { transform: translateX(5px) rotate(-45deg); }
+.tm-home-enter:hover .tm-home-enter-arrow, .tm-home-enter:focus-visible .tm-home-enter-arrow { transform: translateX(6px); }
+.tm-home-enter:hover .tm-home-enter-lottie, .tm-home-enter:focus-visible .tm-home-enter-lottie { transform: scale(1.06); }
 .tm-home-enter:active { transform: translateY(0) scale(0.98); }
 .tm-home .tm-home-enter:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 @keyframes tm-halo {
@@ -420,11 +431,16 @@
   .tm-home-go { justify-self: start; }
   .tm-home-hint { visibility: hidden; }
   .tm-home-launch { grid-template-columns: minmax(0, 1fr); }
-  .tm-home-enter { width: 100%; justify-content: space-between; padding-left: 1.4rem; }
+  .tm-home-enter { width: 100%; justify-content: space-between; }
 }
 @media (max-width: 380px) {
-  .tm-home-enter { font-size: 0.74rem; letter-spacing: 0.1em; min-height: 58px; }
-  .tm-home-enter-arrow { width: 40px; height: 40px; }
+  .tm-home-enter { font-size: 0.74rem; letter-spacing: 0.1em; min-height: 58px; gap: 0.6rem; padding: 0 1.1rem 0 0.45rem; }
+  .tm-home-enter-lottie { width: 46px; height: 46px; }
+}
+@media (max-width: 340px) {
+  /* no room for both ends: the clock stays, the arrow goes */
+  .tm-home-enter { font-size: 0.7rem; letter-spacing: 0.06em; justify-content: flex-start; }
+  .tm-home-enter-arrow { display: none; }
 }
 
 /* ── small screens ── */
@@ -464,6 +480,6 @@
   .tm-root.is-immersive .tm-console, .tm-root.is-immersive.is-tucked .tm-console { transition: none; }
   .tm-handle { animation: none; }
   .tm-home-enter, .tm-home-enter::before, .tm-home-launch-dot::after { animation: none; }
-  .tm-home-enter, .tm-home-enter-arrow { transition: none; }
+  .tm-home-enter, .tm-home-enter-arrow, .tm-home-enter-lottie { transition: none; }
   .tm-home-enter::before { display: none; }
 }

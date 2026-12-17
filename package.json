@@ -74,5 +74,8 @@
     "vite": "^6.0.7",
     "wouter": "^3.3.5",
     "zod": "^3.24.1"
+  },
+  "dependencies": {
+    "lottie-web": "^5.13.0"
   }
 }
