@@ -112,8 +112,8 @@ export default function HomeTimeMachine() {
           <span className="tm-home-host">{site.homepage ? hostOf(site.homepage) : "No live link yet"} · {monthYear(site.created_at)}</span>
         </span>
         <span className="tm-home-go">
-          <span>{site.status === "live" ? "Use the live site" : "Open in the Time Machine"}</span>
-          <ArrowRight size={16} aria-hidden="true" />
+          <span className="tm-home-go-label">{site.status === "live" ? "Use the live site" : "Open in the Time Machine"}</span>
+          <span className="tm-home-go-arrow" aria-hidden="true"><ArrowRight size={17} strokeWidth={2.4} /></span>
         </span>
       </Link>
 
