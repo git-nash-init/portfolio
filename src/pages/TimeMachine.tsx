@@ -64,7 +64,21 @@ export default function TimeMachinePage() {
   useEffect(() => {
     const ctrl = new AbortController();
     setFailed(false);
-    fetchSites(ctrl.signal)
+    // A newer list (a project or live link added minutes ago) replaces the one on screen,
+    // keeping the visitor on the project they are looking at.
+    const swap = (list: Site[]) => {
+      if (ctrl.signal.aborted) return;
+      if (busyRef.current) { window.setTimeout(() => swap(list), 1500); return; }
+      const kept = list.findIndex((s) => s.id === activeId.current);
+      const i = kept >= 0 ? kept : initialIndex(list);
+      window.clearTimeout(settleTimer.current);
+      hoverRef.current = i;
+      setStart(i);
+      setHover(i);
+      setActive(i);
+      setSites(list);
+    };
+    fetchSites(ctrl.signal, swap)
       .then((list) => {
         if (!list.length) throw new Error("empty");
         const i = initialIndex(list);
