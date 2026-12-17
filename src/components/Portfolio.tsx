@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useRef, useState, useCallback } from "react";
+import React, { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, useCallback } from "react";
 import { Link } from "wouter";
 import { Code, Github, Linkedin, ExternalLink, ArrowRight, Star, GraduationCap, Briefcase, Youtube, Mail, CalendarClock, Send, Globe, Phone } from "lucide-react";
 
@@ -10,6 +10,7 @@ import { usePageMeta } from "../lib/seo";
 import { GH_USER, LANG_COLORS, fetchReadmePreview, timeAgo, type Repo } from "../lib/github";
 import { SKILLS, CATEGORIES, type SkillCategory } from "../lib/skills";
 import { watchReveals } from "../lib/reveal";
+import { watchHeadlines } from "../lib/fitHeadlines";
 import "./portfolio.css";
 
 // Loaded only when the Time Machine section comes near the screen, so the first paint stays light.
@@ -769,6 +770,9 @@ export function Portfolio() {
     description: `Avinash Thakur — full-stack developer, SaaS builder, and Android & iOS app developer from Gurugram, India. ${shipped}+ websites shipped, now building multi-tenant SaaS products on Next.js, Supabase, MySQL, PHP, and Razorpay. B.Tech AI/ML @ SAITM.`,
     path: "/",
   });
+
+  // Big headlines shrink just enough that no word is wider than its column.
+  useLayoutEffect(() => watchHeadlines(), []);
 
   useEffect(() => {
     let cancelled = false;
