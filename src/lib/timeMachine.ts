@@ -58,10 +58,48 @@ export function hostOf(url: string): string {
   }
 }
 
-export async function fetchSites(signal?: AbortSignal): Promise<Site[]> {
-  const res = await fetch("/api/sites", { signal });
+/** The server keeps its answer this long before it checks GitHub and every site again. */
+const LIST_FRESH_MS = 5 * 60 * 1000;
+/** When a stored copy was served, the server is rebuilding it: these are the moments to look again. */
+const RECHECK_AFTER_MS = [6000, 12000, 22000];
+
+type SiteList = { sites: Site[]; generatedAt: number };
+
+async function requestSites(signal: AbortSignal | undefined, bypassBrowserCache: boolean): Promise<SiteList> {
+  const res = await fetch("/api/sites", { signal, cache: bypassBrowserCache ? "no-store" : "default" });
   if (!res.ok) throw new Error(`sites_${res.status}`);
-  const data = (await res.json()) as { sites?: Site[] };
+  const data = (await res.json()) as { sites?: Site[]; generatedAt?: string };
   if (!Array.isArray(data.sites)) throw new Error("sites_malformed");
-  return data.sites;
+  const at = data.generatedAt ? Date.parse(data.generatedAt) : NaN;
+  return { sites: data.sites, generatedAt: Number.isFinite(at) ? at : Date.now() };
+}
+
+/** What a visitor can see of the list: a change here is worth redrawing for. */
+const signature = (sites: Site[]) =>
+  sites.map((s) => [s.id, s.name, s.homepage, s.status, s.reason, s.description, s.language].join("\u0001")).join("\u0002");
+
+/**
+ * Loads the project list. The answer comes instantly from a stored copy, which can predate a
+ * project or live link added minutes ago. When the copy is old, the server is already rebuilding
+ * it, so this looks again a few seconds later and hands a changed list to `onNewer`.
+ */
+export async function fetchSites(signal?: AbortSignal, onNewer?: (sites: Site[]) => void): Promise<Site[]> {
+  const first = await requestSites(signal, false);
+  if (onNewer && first.sites.length && Date.now() - first.generatedAt > LIST_FRESH_MS) {
+    void (async () => {
+      for (const wait of RECHECK_AFTER_MS) {
+        await new Promise((r) => window.setTimeout(r, wait));
+        if (signal?.aborted) return;
+        try {
+          const next = await requestSites(signal, true);
+          if (next.generatedAt <= first.generatedAt) continue; // still the stored copy
+          if (next.sites.length && signature(next.sites) !== signature(first.sites)) onNewer(next.sites);
+          return;
+        } catch {
+          return; // the list already on screen stays
+        }
+      }
+    })();
+  }
+  return first.sites;
 }

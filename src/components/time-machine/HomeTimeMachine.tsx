@@ -16,18 +16,34 @@ export default function HomeTimeMachine() {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [index, setIndex] = useState(0);
+  const [start, setStart] = useState(0); // where the dial opens when it is (re)built
   const indexRef = useRef(0);
+  const sitesRef = useRef<Site[] | null>(null);
   const dialRef = useRef<DialApi>(null);
   const [muted, toggleSound] = useDialSound();
 
   useEffect(() => {
     const ctrl = new AbortController();
     setFailed(false);
-    fetchSites(ctrl.signal)
+    // A newer list replaces the one on screen, keeping the project under the lens.
+    const swap = (list: Site[]) => {
+      if (ctrl.signal.aborted) return;
+      const current = sitesRef.current?.[indexRef.current];
+      const kept = current ? list.findIndex((s) => s.id === current.id) : -1;
+      const i = kept >= 0 ? kept : list.length - 1;
+      indexRef.current = i;
+      setStart(i);
+      setIndex(i);
+      sitesRef.current = list;
+      setSites(list);
+    };
+    fetchSites(ctrl.signal, swap)
       .then((list) => {
         if (!list.length) throw new Error("empty");
         indexRef.current = list.length - 1; // newest project
+        setStart(list.length - 1);
         setIndex(list.length - 1);
+        sitesRef.current = list;
         setSites(list);
       })
       .catch((err) => { if (err?.name !== "AbortError") setFailed(true); });
@@ -120,7 +136,7 @@ export default function HomeTimeMachine() {
           inline
           stops={stops}
           descriptions={descriptions}
-          startIndex={sites.length - 1}
+          startIndex={start}
           index={index}
           onChange={show}
           onSettle={show}
