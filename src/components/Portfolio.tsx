@@ -923,8 +923,8 @@ export function Portfolio() {
     { id: "hero", label: "Hero" },
     { id: "about", label: "About" },
     { id: "numbers", label: "Numbers" },
-    { id: "projects", label: "Projects" },
     { id: "time-machine", label: "Time Machine" },
+    { id: "projects", label: "Projects" },
     { id: "journey", label: "Journey" },
     { id: "skills", label: "Skills" },
     { id: "contact", label: "Contact" },
@@ -1050,10 +1050,23 @@ export function Portfolio() {
           </div>
         </section>
 
+        <section id="time-machine" data-chapter="time-machine" className="pf-chapter pf-about-section pf-tm-section">
+          <div className="pf-section-shell">
+            <div className="pf-section-heading">
+              <p className="pf-chapter-label" data-reveal="true">03 / Time Machine</p>
+              <h2 data-reveal="true">EVERY PROJECT. ONE DIAL.</h2>
+              <p className="pf-tm-intro" data-reveal="true">
+                Turn the dial to travel through everything I have built, oldest to newest. Open any stop to use the live website.
+              </p>
+            </div>
+            <TimeMachineSlot />
+          </div>
+        </section>
+
         <section id="projects" data-chapter="projects" className="pf-chapter">
           <div className="pf-section-shell">
             <div className="pf-section-heading">
-              <p className="pf-chapter-label" data-reveal="true">03 / Projects</p>
+              <p className="pf-chapter-label" data-reveal="true">04 / Projects</p>
               <h2 data-reveal="true">Systems that feel sharp before they speak.</h2>
             </div>
             <ProjectShowcase />
@@ -1063,19 +1076,6 @@ export function Portfolio() {
                 <ArrowRight size={16} />
               </Link>
             </div>
-          </div>
-        </section>
-
-        <section id="time-machine" data-chapter="time-machine" className="pf-chapter pf-about-section pf-tm-section">
-          <div className="pf-section-shell">
-            <div className="pf-section-heading">
-              <p className="pf-chapter-label" data-reveal="true">04 / Time Machine</p>
-              <h2 data-reveal="true">EVERY PROJECT. ONE DIAL.</h2>
-              <p className="pf-tm-intro" data-reveal="true">
-                Turn the dial to travel through everything I have built, oldest to newest. Open any stop to use the live website.
-              </p>
-            </div>
-            <TimeMachineSlot />
           </div>
         </section>
 

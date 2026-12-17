@@ -60,7 +60,7 @@ checks each link and marks it `live`, `blocked` (refuses to be embedded), `prote
 Edit `api/_timeMachine.config.ts` to hide a repo, to set a link without touching GitHub, or to
 explain on the card why a repo is not hosted.
 
-The same dial is section 04 of the home page (`HomeTimeMachine.tsx`). There it shows the project
+The same dial is section 03 of the home page, above Projects (`HomeTimeMachine.tsx`). There it shows the project
 under the lens without loading any website; clicking the panel opens `/time-machine?repo=<name>`.
 
 **Sound.** The dial clicks as it turns (`dial/sound.ts`). Nothing is downloaded: the clicks are
