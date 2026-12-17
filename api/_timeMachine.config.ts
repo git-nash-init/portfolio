@@ -4,7 +4,8 @@
 // Repository names (exactly as on GitHub) that should NOT appear on the timeline.
 export const HIDDEN_REPOS: string[] = [];
 
-// Use this when a repository's "Website" field on GitHub is empty or wrong.
+// Fallback addresses, used only while a repository's "Website" field on GitHub is empty.
+// A link set on GitHub always takes over, wherever that site is hosted.
 export const HOMEPAGE_OVERRIDES: Record<string, string> = {
   "creativebee.app": "https://creativebee.app",
   "stockmarket.io": "https://stockmarket-io-one.vercel.app",

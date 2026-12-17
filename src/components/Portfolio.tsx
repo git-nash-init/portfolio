@@ -40,6 +40,7 @@ const terminalLines = (shipped: number) => [
   `websites.shipped: ${shipped}+ ✓`,
   "mobile.apps.android.ios: shipping ✓",
   "stack.next.supabase.razorpay: ready",
+  "stack.php.mysql.sql: ready",
   "btech.aiml.saitm: 2024 → 2028",
 ];
 
@@ -65,7 +66,7 @@ const JOURNEY: JourneyEntry[] = [
     period: "2025 — Present",
     status: "current",
     detail: "Shipped websites, web apps, and Android & iOS mobile apps for paying clients — EdTech, fintech, gyms, and B2B ordering. Now converting the best of them into multi-tenant SaaS products (Gym CRM, Super Stockist) on Next.js, Supabase, and Razorpay.",
-    tags: ["Freelance", "SaaS", "Mobile Apps", "Next.js", "Supabase"],
+    tags: ["Freelance", "SaaS", "Mobile Apps", "Next.js", "Supabase", "MySQL", "PHP"],
   },
   {
     kind: "education",
@@ -765,7 +766,7 @@ export function Portfolio() {
   const shipped = ghStats?.repos ?? SHIPPED_FALLBACK;
   usePageMeta({
     title: "Avinash Thakur — Full-Stack Developer & SaaS Builder",
-    description: `Avinash Thakur — full-stack developer, SaaS builder, and Android & iOS app developer from Gurugram, India. ${shipped}+ websites shipped, now building multi-tenant SaaS products on Next.js, Supabase, and Razorpay. B.Tech AI/ML @ SAITM.`,
+    description: `Avinash Thakur — full-stack developer, SaaS builder, and Android & iOS app developer from Gurugram, India. ${shipped}+ websites shipped, now building multi-tenant SaaS products on Next.js, Supabase, MySQL, PHP, and Razorpay. B.Tech AI/ML @ SAITM.`,
     path: "/",
   });
 
@@ -1030,7 +1031,7 @@ export function Portfolio() {
               <h2 data-reveal="true">I SHIP PRODUCTS THAT PAY FOR THEMSELVES.</h2>
               <div className="pf-about-copy" data-reveal="true">
                 <p>I'm Avinash Thakur — a full-stack developer and SaaS builder based in Gurugram, India. I ship websites, web apps, and mobile apps for both Android and iOS for paying clients, and turn the best of them into multi-tenant SaaS products.</p>
-                <p>My work spans EdTech and fintech platforms, gym and community products, and B2B ordering systems — built on Next.js, React, Supabase, Firebase, and Razorpay. Currently pursuing a B.Tech in AI/ML at SAITM (2028) while freelancing full-time.</p>
+                <p>My work spans EdTech and fintech platforms, gym and community products, and B2B ordering systems — built with Next.js and React on the front. On the back I use what fits the job: Supabase and Firebase, or PHP and Node.js on MySQL databases I design and query in SQL myself, with Razorpay for payments. Currently pursuing a B.Tech in AI/ML at SAITM (2028) while freelancing full-time.</p>
               </div>
             </div>
             <Terminal lines={terminalLines(shipped)} />
