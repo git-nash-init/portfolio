@@ -1001,8 +1001,8 @@ export function Portfolio() {
               <div className="pf-portrait-frame">
                 <img
                   className="pf-portrait-photo"
-                  src="/avinash-hero.webp"
-                  alt="Avinash Thakur in a cream suit"
+                  src="/avinash-hero-office.webp"
+                  alt="Avinash Thakur in a cream suit, standing in an office under a sign with his name"
                   width={900}
                   height={1600}
                   loading="eager"
