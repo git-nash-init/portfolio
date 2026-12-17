@@ -1295,6 +1295,8 @@
    may now shrink, and the headlines scale with the screen below tablet width. */
 .pf-hero-layout > *, .pf-about-grid > *, .pf-skill-layout > *, .pf-section-heading > *,
 .pf-contact-panel > *, .pf-project-row > *, .pf-lang-stats > *, .pf-lang-stats-row > * { min-width: 0; }
+/* Breaking inside a word is the last resort only: src/lib/fitHeadlines.ts sizes the h2 headlines
+   so their longest word fits its column. */
 .pf-about-grid h2, .pf-section-heading h2, .pf-skill-layout h2, .pf-contact-panel h2,
 .pf-hero-word, .pf-project-main h3 { overflow-wrap: break-word; }
 .pf-contact-panel { max-width: 100%; }
