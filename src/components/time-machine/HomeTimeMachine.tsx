@@ -4,6 +4,7 @@ import { ArrowRight, Volume2, VolumeX } from "lucide-react";
 import "./time-machine.css";
 import Dial, { type DialApi } from "./Dial";
 import Rail from "./Rail";
+import LaunchLottie from "./LaunchLottie";
 import { useDialSound } from "./dial/sound";
 import { STATUS_META, dialDate, dialLabel, fetchSites, hostOf, monthYear, type Site } from "../../lib/timeMachine";
 
@@ -156,8 +157,9 @@ export default function HomeTimeMachine() {
           <p className="tm-home-launch-text">Every stop on the dial opens the real website. Scroll it, click it, try it.</p>
         </div>
         <Link href={enterHref} className="tm-home-enter" data-cursor-link aria-label={`Enter the Time Machine at ${site.name}`}>
+          <LaunchLottie />
           <span className="tm-home-enter-label">Enter the Time Machine</span>
-          <span className="tm-home-enter-arrow" aria-hidden="true"><ArrowRight size={18} /></span>
+          <span className="tm-home-enter-arrow" aria-hidden="true"><ArrowRight size={20} strokeWidth={2.6} /></span>
         </Link>
       </div>
     </div>
