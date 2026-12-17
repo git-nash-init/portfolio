@@ -89,11 +89,13 @@ export default function HomeTimeMachine() {
 
   const site = sites[index];
   const meta = STATUS_META[site.status];
+  const liveCount = sites.filter((s) => s.status === "live").length;
+  const enterHref = `/time-machine?repo=${encodeURIComponent(site.name)}`;
 
   return (
     <div className="tm-home">
       <Link
-        href={`/time-machine?repo=${encodeURIComponent(site.name)}`}
+        href={enterHref}
         className="tm-home-panel"
         data-cursor-link
         aria-label={`Open ${site.name} in the Time Machine`}
@@ -141,6 +143,22 @@ export default function HomeTimeMachine() {
           onChange={show}
           onSettle={show}
         />
+      </div>
+
+      {/* The way in: one loud button, with the reason to press it right beside it. */}
+      <div className="tm-home-launch">
+        <div className="tm-home-launch-copy">
+          <p className="tm-home-launch-live">
+            <span className="tm-home-launch-dot" aria-hidden="true" />
+            {liveCount > 0 ? `${liveCount} sites live right now` : `${sites.length} projects inside`}
+          </p>
+          <p className="tm-home-launch-title">Don&apos;t read about my work. Use it.</p>
+          <p className="tm-home-launch-text">Every stop on the dial opens the real website. Scroll it, click it, try it.</p>
+        </div>
+        <Link href={enterHref} className="tm-home-enter" data-cursor-link aria-label={`Enter the Time Machine at ${site.name}`}>
+          <span className="tm-home-enter-label">Enter the Time Machine</span>
+          <span className="tm-home-enter-arrow" aria-hidden="true"><ArrowRight size={18} /></span>
+        </Link>
       </div>
     </div>
   );

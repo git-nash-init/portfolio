@@ -892,8 +892,8 @@
 .pf-tm-section .pf-section-heading { margin-bottom: clamp(1.6rem, 4vw, 3rem); }
 .pf-tm-intro { margin: 0; max-width: 40rem; color: #f4efe8c4; font-size: clamp(0.95rem, 1.6vw, 1.1rem); line-height: 1.6; }
 /* Holds the final height before the dial loads, so nothing below it jumps. */
-.pf-tm-slot { min-height: 396px; }
-@media (max-width: 700px) { .pf-tm-slot { min-height: 470px; } }
+.pf-tm-slot { min-height: 580px; }
+@media (max-width: 700px) { .pf-tm-slot { min-height: 700px; } }
 .pf-projects-header-links { display: flex; align-items: center; gap: clamp(0.9rem, 3vw, 1.8rem); flex-wrap: wrap; justify-content: flex-end; }
 .pf-projects-tm {
   display: inline-flex; align-items: center; gap: 0.5rem;
